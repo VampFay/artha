@@ -3,246 +3,279 @@ import { ReactNode, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "@/lib/auth-context";
 import { useNav } from "@/lib/nav-context";
-import { GradientMesh } from "@/components/motion/gradient-mesh";
-import { PageTransition } from "@/components/motion/page-transition";
-import { CommandPalette } from "@/components/command-palette";
-import { OnboardingFlow } from "@/components/onboarding-flow";
-import { LayoutDashboard, FileText, Calculator, TrendingUp, Target, MessageSquare, Download, Settings, LogOut, Loader2 } from "lucide-react";
+import { Menu, X, LogOut, Command, ArrowUp, ArrowDown, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { ViewState } from "@/lib/types";
+import CommandPaletteNew from "@/components/CommandPaletteNew";
+import OnboardingFlowNew from "@/components/OnboardingFlowNew";
+import DashboardView from "@/views/DashboardView";
+import PortfolioView from "@/views/PortfolioView";
+import CashflowView from "@/views/CashflowView";
+import LiabilitiesView from "@/views/LiabilitiesView";
+import RetirementView from "@/views/RetirementView";
+import DocumentsView from "@/views/DocumentsView";
+import EstateView from "@/views/EstateView";
+import TaxView from "@/views/TaxView";
+import FinanceView from "@/views/FinanceView";
+import GoalsView from "@/views/GoalsView";
+import AssistantView from "@/views/AssistantView";
+import ReportsView from "@/views/ReportsView";
+import SettingsView from "@/views/SettingsView";
 
-const navItems = [
-  { page: "dashboard" as const, label: "Dashboard", icon: LayoutDashboard },
-  { page: "documents" as const, label: "Documents", icon: FileText },
-  { page: "tax" as const, label: "Tax", icon: Calculator },
-  { page: "finance" as const, label: "Finance", icon: TrendingUp },
-  { page: "goals" as const, label: "Goals", icon: Target },
-  { page: "assistant" as const, label: "AI Assistant", icon: MessageSquare },
-  { page: "reports" as const, label: "Reports", icon: Download },
-  { page: "settings" as const, label: "Settings", icon: Settings },
+const NAV_CATEGORIES = [
+  { num: "01", category: "OVERVIEW", items: [{ id: "dashboard", label: "Dashboard" }] },
+  { num: "02", category: "ASSETS & PORTFOLIO", items: [{ id: "portfolio", label: "Portfolio Analytics" }] },
+  { num: "03", category: "CASH & LIQUIDITY", items: [{ id: "cashflow", label: "Cashflow & Runway" }, { id: "liabilities", label: "Debt Management" }] },
+  { num: "04", category: "STRATEGY & PLANNING", items: [{ id: "goals", label: "Goal Simulations" }, { id: "retirement", label: "Retirement & FIRE" }] },
+  { num: "05", category: "TAX & METRICS", items: [{ id: "finance", label: "Financial Health" }, { id: "tax", label: "Tax Readiness" }, { id: "reports", label: "Reports & Audits" }] },
+  { num: "06", category: "VAULT & LEGAL", items: [{ id: "documents", label: "Document Vault" }, { id: "estate", label: "Estate Planning" }] },
+  { num: "07", category: "ORACLE", items: [{ id: "assistant", label: "AI Assistant" }] },
 ];
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const { user, logout, loading } = useAuth();
   const { page, navigate } = useNav();
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
 
-  // close mobile menu on page change
-  useEffect(() => { setMobileOpen(false); }, [page]);
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setCmdOpen((open) => !open);
+      }
+    };
+    document.addEventListener("keydown", down);
+    return () => document.removeEventListener("keydown", down);
+  }, []);
+
+  useEffect(() => { setMobileMenuOpen(false); }, [page]);
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center relative">
-      <GradientMesh />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="relative z-10 flex flex-col items-center gap-4"
-      >
-        <div className="relative">
-          <div className="h-12 w-12 rounded-2xl flex items-center justify-center" style={{ background: "linear-gradient(135deg, #1a1a1a, #0a0a0a)" }}>
-            <span className="text-xl font-bold" style={{ color: "var(--color-gold-light)" }}>F</span>
-          </div>
-          <motion.div
-            className="absolute -inset-1 rounded-2xl"
-            style={{ background: "radial-gradient(circle, rgba(217,119,6,0.4) 0%, transparent 70%)" }}
-            animate={{ scale: [1, 1.3, 1], opacity: [0.5, 0.2, 0.5] }}
-            transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-          />
-        </div>
-        <Loader2 className="h-4 w-4 animate-spin" style={{ color: "var(--color-forest)" }} />
-      </motion.div>
+    <div className="min-h-screen flex items-center justify-center bg-canvas">
+      <Loader2 className="h-6 w-6 animate-spin text-saffron" />
     </div>
   );
   if (!user) return <>{children}</>;
 
-  const activeIndex = navItems.findIndex(n => n.page === page);
-  const indicatorPage = hovered || page;
-  const indicatorIndex = navItems.findIndex(n => n.page === indicatorPage);
+  const handleNav = (view: ViewState) => {
+    navigate(view as any);
+    setMobileMenuOpen(false);
+  };
+
+  const renderView = () => {
+    switch (page) {
+      case "dashboard": return <DashboardView onNavigate={navigate as any} />;
+      case "portfolio": return <PortfolioView />;
+      case "cashflow": return <CashflowView />;
+      case "liabilities": return <LiabilitiesView />;
+      case "retirement": return <RetirementView />;
+      case "documents": return <DocumentsView onNavigate={navigate as any} />;
+      case "estate": return <EstateView />;
+      case "tax": return <TaxView />;
+      case "finance": return <FinanceView />;
+      case "goals": return <GoalsView />;
+      case "reports": return <ReportsView />;
+      case "assistant": return <AssistantView />;
+      case "settings": return <SettingsView user={user as any} onLogout={logout} />;
+      default: return <DashboardView onNavigate={navigate as any} />;
+    }
+  };
+
+  const TICKER_ITEMS = [
+    { label: "HEALTH SCORE", value: "70/100", up: true },
+    { label: "INCOME", value: "₹0", up: true },
+    { label: "SAVINGS RATE", value: "0.0%", up: false },
+    { label: "TAX SAVED", value: "₹90,740", up: true },
+    { label: "TAX SCORE", value: "90/100", up: true },
+  ];
 
   return (
-    <div className="min-h-screen relative">
-      <GradientMesh />
+    <div className="min-h-screen bg-canvas text-carbon font-sans flex w-full overflow-hidden relative pb-32 lg:pb-28">
+      <CommandPaletteNew isOpen={cmdOpen} onClose={() => setCmdOpen(false)} onNavigate={handleNav} />
+      <OnboardingFlowNew user={user as any} onComplete={() => {}} />
 
-      <div className="relative z-10 min-h-screen flex">
-        {/* Sidebar — desktop */}
-        <aside className="hidden md:flex w-56 fixed inset-y-0 left-0 z-40 flex-col p-4">
-          <div
-            className="flex-1 rounded-3xl flex flex-col h-full"
-            style={{
-              background: "#ffffff",
-              border: "1px solid rgba(232,226,214,0.9)",
-              boxShadow: "0 8px 24px -12px rgba(26,26,26,0.12)",
-            }}
-          >
-            {/* Logo */}
-            <button onClick={() => navigate("dashboard")} className="px-5 pt-5 pb-4 group flex items-center gap-3">
-              <div className="relative">
-                <motion.div
-                  className="h-10 w-10 rounded-xl flex items-center justify-center relative"
-                  style={{ background: "linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%)", boxShadow: "0 4px 12px -2px rgba(26,26,26,0.4)" }}
-                  whileHover={{ scale: 1.05, rotate: -3 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <span className="text-base font-bold" style={{ color: "var(--color-gold-light)" }}>F</span>
-                </motion.div>
-                <motion.div
-                  className="absolute -inset-0.5 rounded-xl pointer-events-none"
-                  style={{ background: "radial-gradient(circle, rgba(217,119,6,0.35) 0%, transparent 70%)" }}
-                  animate={{ opacity: [0.4, 0.7, 0.4], scale: [1, 1.1, 1] }}
-                  transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                />
-              </div>
-              <div className="text-left">
-                <h1 className="text-sm font-bold leading-none" style={{ color: "var(--color-forest)" }}>FinSight</h1>
-                <p className="text-[10px] mt-1 font-medium" style={{ color: "var(--color-ink-muted)" }}>AI Assistant</p>
-              </div>
-            </button>
-
-            {/* Nav items */}
-            <nav className="flex-1 px-3 py-2 space-y-1 relative">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = page === item.page;
-                return (
-                  <button
-                    key={item.page}
-                    onClick={() => navigate(item.page)}
-                    onMouseEnter={() => setHovered(item.page)}
-                    onMouseLeave={() => setHovered(null)}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium relative transition-colors duration-200"
-                    style={{ color: active ? "var(--color-cream)" : "var(--color-ink-soft)" }}
-                  >
-                    {/* sliding active indicator */}
-                    {indicatorPage === item.page && (
-                      <motion.div
-                        layoutId="navIndicator"
-                        className="absolute inset-0 rounded-xl"
-                        style={{
-                          background: active
-                            ? "linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%)"
-                            : "rgba(26,26,26,0.06)",
-                          boxShadow: active ? "0 4px 12px -3px rgba(26,26,26,0.35)" : "none",
-                        }}
-                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      />
-                    )}
-                    <Icon className="h-[17px] w-[17px] relative z-10" />
-                    <span className="relative z-10">{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            {/* User footer */}
-            <div className="px-3 pb-3 pt-3 border-t" style={{ borderColor: "var(--color-line-soft)" }}>
-              <div className="flex items-center gap-2.5 mb-2 px-1">
-                <div className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: "linear-gradient(135deg, #1a1a1a, #2e2e2e)", color: "var(--color-gold-light)" }}>
-                  {user?.name?.[0]?.toUpperCase()}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold truncate" style={{ color: "var(--color-ink)" }}>{user?.name}</p>
-                  <p className="text-[10px] truncate" style={{ color: "var(--color-ink-muted)" }}>{user?.email}</p>
-                </div>
-                {user?.role === "admin" && (
-                  <span className="text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ background: "rgba(217,119,6,0.18)", color: "var(--color-gold)" }}>Admin</span>
-                )}
-              </div>
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={async () => { await logout(); navigate("dashboard"); }}
-                className="flex items-center gap-2 text-xs px-3 py-2 rounded-xl w-full transition-colors"
-                style={{ color: "var(--color-ink-muted)", background: "transparent" }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = "var(--color-clay)"; e.currentTarget.style.background = "rgba(185,28,28,0.08)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = "var(--color-ink-muted)"; e.currentTarget.style.background = "transparent"; }}
-              >
-                <LogOut className="h-3.5 w-3.5" />Logout
-              </motion.button>
-            </div>
-          </div>
-        </aside>
-
-        {/* Mobile top bar */}
-        <div className="md:hidden fixed top-0 left-0 right-0 z-50 px-4 py-3 flex items-center justify-between" style={{ background: "#faf7f2", borderBottom: "1px solid var(--color-line)" }}>
-          <button onClick={() => navigate("dashboard")} className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg flex items-center justify-center" style={{ background: "linear-gradient(135deg, #1a1a1a, #0a0a0a)" }}>
-              <span className="text-sm font-bold" style={{ color: "var(--color-gold-light)" }}>F</span>
-            </div>
-            <span className="text-sm font-bold" style={{ color: "var(--color-forest)" }}>FinSight</span>
-          </button>
-          <button onClick={() => setMobileOpen(!mobileOpen)} className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ background: "var(--color-cream-dark)" }}>
-            <div className="flex flex-col gap-1">
-              <motion.span animate={{ rotate: mobileOpen ? 45 : 0, y: mobileOpen ? 4 : 0 }} style={{ display: "block", width: 16, height: 1.5, background: "var(--color-forest)" }} />
-              <motion.span animate={{ opacity: mobileOpen ? 0 : 1 }} style={{ display: "block", width: 16, height: 1.5, background: "var(--color-forest)" }} />
-              <motion.span animate={{ rotate: mobileOpen ? -45 : 0, y: mobileOpen ? -4 : 0 }} style={{ display: "block", width: 16, height: 1.5, background: "var(--color-forest)" }} />
-            </div>
-          </button>
+      {/* Desktop Sidebar (Dark) */}
+      <aside className="hidden lg:flex w-[260px] flex-col bg-[#111111] text-stone-light relative z-20 shrink-0">
+        <div className="pt-12 pb-10 px-8 cursor-pointer" onClick={() => handleNav("dashboard")}>
+          <h1 className="font-serif italic text-2xl tracking-tight text-saffron mb-1">Artha AI</h1>
+          <p className="text-[9px] font-bold tracking-[0.2em] text-stone uppercase">Wealth Intelligence</p>
         </div>
 
-        {/* Mobile nav drawer */}
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="md:hidden fixed inset-0 z-40 pt-16"
-              style={{ background: "#faf7f2" }}
-              onClick={() => setMobileOpen(false)}
-            >
-              <motion.nav
-                initial={{ y: -20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: -20, opacity: 0 }}
-                transition={{ delay: 0.05 }}
-                className="px-5 py-4 space-y-1"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {navItems.map((item, i) => {
-                  const Icon = item.icon; const active = page === item.page;
+        <nav className="flex-1 px-8 py-4 space-y-10 overflow-y-auto">
+          {NAV_CATEGORIES.map((cat) => (
+            <div key={cat.category}>
+              <div className="flex items-center gap-2 mb-3">
+                <span className="text-[10px] font-bold text-saffron tracking-wider">{cat.num}</span>
+                <span className="text-[9px] font-bold tracking-[0.1em] text-stone uppercase">— {cat.category}</span>
+              </div>
+              <div className="space-y-2">
+                {cat.items.map((item) => {
+                  const isActive = page === item.id;
                   return (
-                    <motion.button
-                      key={item.page}
-                      initial={{ x: -20, opacity: 0 }}
-                      animate={{ x: 0, opacity: 1 }}
-                      transition={{ delay: 0.05 + i * 0.04 }}
-                      onClick={() => navigate(item.page)}
-                      className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"
-                      style={active ? { background: "var(--color-forest)", color: "var(--color-cream)" } : { color: "var(--color-ink-soft)" }}
+                    <button
+                      key={item.id}
+                      onClick={() => handleNav(item.id as ViewState)}
+                      className={cn(
+                        "w-full text-left py-1 transition-all text-[15px]",
+                        isActive ? "text-white font-medium" : "text-stone hover:text-stone-light"
+                      )}
                     >
-                      <Icon className="h-5 w-5" />{item.label}
-                    </motion.button>
+                      {item.label}
+                    </button>
                   );
                 })}
-                <motion.button
-                  initial={{ x: -20, opacity: 0 }}
-                  animate={{ x: 0, opacity: 1 }}
-                  transition={{ delay: 0.05 + navItems.length * 0.04 }}
-                  onClick={async () => { await logout(); navigate("dashboard"); }}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium mt-4"
-                  style={{ color: "var(--color-clay)", background: "rgba(185,28,28,0.08)" }}
-                >
-                  <LogOut className="h-5 w-5" />Logout
-                </motion.button>
-              </motion.nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </div>
+            </div>
+          ))}
+        </nav>
 
-        {/* Main content */}
-        <main className="flex-1 md:ml-56 pt-16 md:pt-0 pb-24 md:pb-8 px-4 md:px-8 relative">
-          <div className="max-w-6xl mx-auto w-full pt-4 md:pt-8">
-            <PageTransition pageKey={page}>
-              {children}
-            </PageTransition>
+        <div className="p-8 mt-auto">
+          <div className="flex items-center gap-3 cursor-pointer group" onClick={() => handleNav("settings")}>
+            <div className="w-8 h-8 rounded-md bg-saffron text-white flex items-center justify-center font-bold text-sm shrink-0">
+              {user.name.charAt(0)}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-white truncate">{user.name}</p>
+              <p className="text-[10px] text-stone uppercase tracking-wider truncate">{user.role === "admin" ? "Admin Tier" : "Premium Tier"}</p>
+            </div>
           </div>
-        </main>
+        </div>
+      </aside>
+
+      {/* Mobile Top Bar */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-canvas/90 border-b border-carbon/5 z-40 flex items-center justify-between px-6">
+        <div className="flex items-center gap-2" onClick={() => handleNav("dashboard")}>
+          <span className="font-serif italic text-xl tracking-tight text-saffron">Artha AI</span>
+        </div>
+        <button onClick={() => setMobileMenuOpen(true)} className="p-2 -mr-2 rounded-lg text-carbon hover:bg-carbon/5 transition-colors">
+          <Menu className="w-6 h-6" />
+        </button>
       </div>
 
-      {/* Command Palette — Cmd+K */}
-      <CommandPalette />
+      {/* Mobile Sidebar */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-carbon/20 z-50 lg:hidden"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <motion.div
+              initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }}
+              transition={{ type: "spring", bounce: 0, duration: 0.4 }}
+              className="fixed top-0 left-0 bottom-0 w-4/5 max-w-sm bg-[#111111] text-stone-light z-50 p-8 shadow-2xl lg:hidden overflow-y-auto"
+            >
+              <div className="flex justify-between items-center mb-10">
+                <span className="font-serif italic text-2xl tracking-tight text-saffron">Artha AI</span>
+                <button onClick={() => setMobileMenuOpen(false)} className="p-2 -mr-2 rounded-lg text-stone hover:text-white transition-colors">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              <nav className="space-y-10">
+                {NAV_CATEGORIES.map((cat) => (
+                  <div key={cat.category}>
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-[10px] font-bold text-saffron tracking-wider">{cat.num}</span>
+                      <span className="text-[9px] font-bold tracking-[0.1em] text-stone uppercase">— {cat.category}</span>
+                    </div>
+                    <div className="space-y-3">
+                      {cat.items.map((item) => {
+                        const isActive = page === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            onClick={() => handleNav(item.id as ViewState)}
+                            className={cn(
+                              "w-full text-left py-1 transition-all text-lg",
+                              isActive ? "text-white font-medium" : "text-stone hover:text-stone-light"
+                            )}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </nav>
+              <div className="mt-12 pt-8 border-t border-white/10">
+                <button
+                  onClick={async () => { await logout(); navigate("dashboard"); }}
+                  className="w-full flex items-center gap-3 text-base font-medium text-red-500 hover:text-red-400 transition-colors"
+                >
+                  <LogOut className="w-5 h-5" /><span>Log Out</span>
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
-      {/* First-run Onboarding */}
-      <OnboardingFlow />
+      {/* Main Content */}
+      <main className="flex-1 relative lg:h-screen lg:overflow-y-auto pt-16 lg:pt-0 bg-canvas flex flex-col">
+        {/* Desktop Header */}
+        <div className="hidden lg:flex shrink-0 top-0 z-10 h-20 items-center justify-between px-12 max-w-[1200px] mx-auto w-full">
+          <div className="text-[10px] font-bold text-carbon uppercase tracking-[0.2em]">Assessment Period: FY 2024-25</div>
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-600 uppercase tracking-widest">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />AI Model Online
+            </div>
+            <button
+              onClick={() => setCmdOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-carbon text-white rounded-full hover:bg-carbon/90 transition-colors"
+            >
+              <Command className="w-3.5 h-3.5" />
+              <span className="text-[9px] font-bold tracking-widest uppercase">Command</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 relative">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={page}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+              className="min-h-full"
+            >
+              {renderView()}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </main>
+
+      {/* Fixed Footer Ticker Bar */}
+      <div className="fixed bottom-0 left-0 lg:left-[260px] right-0 z-40 bg-gradient-to-t from-[#EFEFE9] via-[#EFEFE9] to-transparent pt-12 pb-6 px-6 lg:px-12 pointer-events-none">
+        <div className="flex items-center justify-between mb-4 w-full max-w-[1200px] mx-auto">
+          <div />
+          <div className="text-[10px] font-bold text-carbon/50 uppercase tracking-[0.1em] flex items-center gap-2 bg-canvas/80 px-3 py-1 rounded-full pointer-events-auto shadow-sm">
+            <Command className="w-3 h-3" /> Press <span className="font-mono bg-carbon/5 px-1 rounded text-carbon">⌘K</span> for command palette
+          </div>
+        </div>
+        <div className="w-full bg-white rounded-full h-12 shadow-sm border border-carbon/5 overflow-hidden flex items-center relative pointer-events-auto">
+          <motion.div
+            animate={{ x: [0, -1000] }}
+            transition={{ repeat: Infinity, duration: 25, ease: "linear" }}
+            className="flex items-center whitespace-nowrap min-w-max"
+          >
+            {[...TICKER_ITEMS, ...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => (
+              <div key={i} className="flex items-center text-xs px-6 border-r border-carbon/5 last:border-0">
+                <span className="font-bold text-stone tracking-[0.15em] uppercase mr-3">{item.label}</span>
+                {item.up ? (
+                  <ArrowUp className="w-3.5 h-3.5 text-stone-dark mr-1" />
+                ) : (
+                  <ArrowDown className="w-3.5 h-3.5 text-red-500 mr-1" />
+                )}
+                <span className="font-mono font-medium text-carbon">{item.value}</span>
+              </div>
+            ))}
+          </motion.div>
+        </div>
+      </div>
     </div>
   );
 }
