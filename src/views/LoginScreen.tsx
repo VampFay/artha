@@ -71,8 +71,12 @@ const LiveVideoLoop = memo(() => {
         if (mouse.isActive) {
           const dx = p.x - mouse.x;
           const dy = p.y - mouse.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 200) { p.x += (dx / dist) * 1.5; p.y += (dy / dist) * 1.5; }
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 40000) {
+            const dist = Math.sqrt(distSq) || 1;
+            p.x += (dx / dist) * 1.5;
+            p.y += (dy / dist) * 1.5;
+          }
         }
         if (p.y < -50) { p.y = canvas.height + 50; p.x = Math.random() * canvas.width; }
         if (p.x < -50) p.x = canvas.width + 50;
@@ -84,8 +88,9 @@ const LiveVideoLoop = memo(() => {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
           const dy = particles[i].y - particles[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 180) {
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 32400) {
+            const dist = Math.sqrt(distSq);
             const opacity = (1 - dist / 180) * 0.35;
             const heightRatio = particles[i].y / canvas.height;
             const r = Math.floor(245 * (1 - heightRatio) + 16 * heightRatio);
@@ -101,8 +106,9 @@ const LiveVideoLoop = memo(() => {
         if (mouse.isActive) {
           const dx = particles[i].x - mouse.x;
           const dy = particles[i].y - mouse.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 250) {
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 62500) {
+            const dist = Math.sqrt(distSq);
             const opacity = (1 - dist / 250) * 0.5;
             ctx.beginPath();
             ctx.strokeStyle = `rgba(245, 158, 11, ${opacity})`;

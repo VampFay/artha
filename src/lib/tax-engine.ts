@@ -64,8 +64,14 @@ function applySlabs(taxable: number, slabs: [number, number, number][]): number 
 }
 
 export async function computeTaxSummary(userId: string, fy: string) {
-  const incomes = await db.income.findMany({ where: { userId, financialYear: fy, verified: true } });
-  const deductions = await db.deduction.findMany({ where: { userId, financialYear: fy, verified: true } });
+  const incomes = await db.income.findMany({
+    where: { userId, financialYear: fy, verified: true },
+    select: { incomeType: true, amount: true },
+  });
+  const deductions = await db.deduction.findMany({
+    where: { userId, financialYear: fy, verified: true },
+    select: { deductionType: true, amount: true },
+  });
   const documents = await db.document.findMany({ where: { userId }, select: { documentType: true, detectedDocType: true } });
 
   const salary = incomes.filter((i) => i.incomeType === "salary").reduce((s, i) => s + i.amount, 0);
@@ -136,13 +142,12 @@ export async function computeTaxSummary(userId: string, fy: string) {
   const docScore = Math.max(0, 40 - 10 * missing.length);
 
   // Verification score: based on actual field verification rate
-  const allFields = await db.extractedField.findMany({
-    where: { document: { userId } },
-    select: { verifiedByUser: true },
-  });
-  const verifiedCount = allFields.filter(f => f.verifiedByUser).length;
-  const verifyScore = allFields.length > 0
-    ? Math.round((verifiedCount / allFields.length) * 25)
+  const [totalFields, verifiedCount] = await Promise.all([
+    db.extractedField.count({ where: { document: { userId } } }),
+    db.extractedField.count({ where: { document: { userId }, verifiedByUser: true } }),
+  ]);
+  const verifyScore = totalFields > 0
+    ? Math.round((verifiedCount / totalFields) * 25)
     : 0;
 
   // Consistency score: check if salary income matches across documents
@@ -222,7 +227,7 @@ export async function computeTaxSummary(userId: string, fy: string) {
     },
     missing_documents: missing,
     mismatches: [],
-    fields_verified_pct: allFields.length > 0 ? Number((verifiedCount / allFields.length).toFixed(2)) : 1.0,
+    fields_verified_pct: totalFields > 0 ? Number((verifiedCount / totalFields).toFixed(2)) : 1.0,
     computed_at: new Date().toISOString(),
   };
 }

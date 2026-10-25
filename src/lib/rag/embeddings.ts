@@ -42,11 +42,21 @@ export async function embedText(text: string): Promise<number[]> {
  * More efficient than calling embedText() N times.
  */
 export async function embedBatch(texts: string[]): Promise<number[][]> {
-  const results: number[][] = [];
-  for (const text of texts) {
-    results.push(await embedText(text));
+  if (texts.length === 0) return [];
+  try {
+    const pipe = await getPipeline();
+    const output = await pipe(texts, { pooling: "mean", normalize: true });
+    const data = output.data as Float32Array;
+    const dim = EMBEDDING_DIMENSIONS;
+    const results: number[][] = [];
+    for (let i = 0; i < texts.length; i++) {
+      results.push(Array.from(data.subarray(i * dim, (i + 1) * dim)));
+    }
+    return results;
+  } catch (err) {
+    console.warn("Batch embedding failed, falling back to parallel individual embeddings:", err);
+    return Promise.all(texts.map((t) => embedText(t)));
   }
-  return results;
 }
 
 /**

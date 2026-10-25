@@ -9,6 +9,7 @@ import { Server as SocketIOServer } from "socket.io";
 import { createAdapter } from "@socket.io/redis-adapter";
 import { getRedis } from "@/lib/redis";
 import { logger } from "@/lib/logger";
+import { verifyToken } from "@/lib/auth";
 
 let io: SocketIOServer | null = null;
 
@@ -44,13 +45,18 @@ export async function getIO(): Promise<SocketIOServer | null> {
     },
   });
 
-  io.use((socket, next) => {
-    // Auth — verify JWT from handshake
-    const token = socket.handshake.auth?.token as string | undefined;
-    if (!token) return next(new Error("auth_required"));
-    // TODO: verify JWT and attach userId to socket.data.userId
-    socket.data.userId = "anonymous"; // placeholder
-    next();
+  io.use(async (socket, next) => {
+    try {
+      // Auth — verify JWT from handshake
+      const token = socket.handshake.auth?.token as string | undefined;
+      if (!token) return next(new Error("auth_required"));
+      const payload = await verifyToken(token);
+      if (!payload?.sub) return next(new Error("invalid_token"));
+      socket.data.userId = payload.sub;
+      next();
+    } catch {
+      next(new Error("auth_failed"));
+    }
   });
 
   io.on("connection", (socket) => {

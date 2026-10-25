@@ -1,16 +1,8 @@
 "use client";
 import useSWR from "swr";
+import { apiFetch } from "@/lib/api";
 
-const fetcher = async (url: string) => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("finsight_token") : null;
-  if (!token) throw new Error("No token");
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({ detail: "Request failed" }));
-    throw new Error(data.detail || `Error ${res.status}`);
-  }
-  return res.json();
-};
+const fetcher = (url: string): Promise<any> => apiFetch<any>(url);
 
 export function useTaxSummary() {
   return useSWR("/api/tax/summary", fetcher, { revalidateOnFocus: false, dedupingInterval: 10000 });

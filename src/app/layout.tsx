@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* Michroma (futuristic geometric sans) + Geist Pixel (pixelated monospace) */}
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Geist+Pixel&family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Geist+Pixel&display=swap" />
       </head>
       <body className={`${geist.variable} ${geistMono.variable} antialiased`}>
         <AuthProvider>

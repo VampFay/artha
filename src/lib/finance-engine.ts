@@ -33,9 +33,14 @@ export async function computeFinanceSummary(userId: string, month: Date, emergen
 
   // Filter income by both month AND year to prevent cross-year double-counting
   const fy = month.getFullYear();
-  const fyStart = `${fy}-${String(month.getMonth() + 1).padStart(2, "0")}-01`;
-  const incomes = await db.income.findMany({ where: { userId, verified: true, month: month.getMonth() + 1, financialYear: { contains: String(fy).slice(2) } } });
-  const expenses = await db.expense.findMany({ where: { userId, transactionDate: { gte: monthStart, lt: monthEnd } } });
+  const incomes = await db.income.findMany({
+    where: { userId, verified: true, month: month.getMonth() + 1, financialYear: { contains: String(fy).slice(2) } },
+    select: { amount: true },
+  });
+  const expenses = await db.expense.findMany({
+    where: { userId, transactionDate: { gte: monthStart, lt: monthEnd } },
+    select: { amount: true, category: true },
+  });
 
   const income = incomes.reduce((s, i) => s + i.amount, 0);
   const exp = expenses.reduce((s, e) => s + e.amount, 0);
