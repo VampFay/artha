@@ -1,6 +1,7 @@
 {
-  "name": "nextjs_tailwind_shadcn_ts",
-  "version": "0.2.0",
+  "name": "artha-ai",
+  "version": "1.0.0",
+  "description": "Privacy-first AI-powered wealth intelligence and Indian tax readiness platform.",
   "private": true,
   "scripts": {
     "up": "./system.sh start",
