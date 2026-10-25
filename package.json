@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Privacy-first AI-powered wealth intelligence and Indian tax readiness platform.",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "up": "./system.sh start",
     "down": "./system.sh stop",
