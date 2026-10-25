@@ -9,6 +9,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.x-cyan?logo=tailwindcss)](https://tailwindcss.com)
 [![Tests](https://img.shields.io/badge/Tests-401%20Passing-brightgreen?logo=vitest)](https://vitest.dev)
 [![Security](https://img.shields.io/badge/Security-AES--256--GCM-gold)](https://owasp.org)
+[![License](https://img.shields.io/badge/License-Proprietary-red.svg)](#-proprietary-intellectual-property)
 
 ---
 
@@ -223,6 +224,12 @@ curl -f http://localhost:3000/api/health
 
 ---
 
-## 📝 License
+## ⚖️ Proprietary Intellectual Property & Commercial License
 
-Distributed under the **MIT License**. See `LICENSE` for details.
+**Copyright © 2026 VampFay. All rights reserved.**
+
+This software, source code, underlying financial algorithms, mathematical optimization routines, and associated documentation are the private proprietary and confidential intellectual property of VampFay.
+
+- **Strictly Proprietary:** Unauthorized copying, duplication, distribution, modification, reverse engineering, decompilation, or commercial exploitation is strictly prohibited without prior written authorization.
+- **Trade Secrets:** All financial heuristics, reducing-balance loan prepayment models, tax engine algorithms, and AI data pipelines are protected trade secrets.
+- For commercial licensing or enterprise deployment inquiries, contact the author.
