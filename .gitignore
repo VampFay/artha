@@ -76,3 +76,18 @@ Caddyfile
 # Local backup dirs (never commit)
 .git.backup-before-rewrite
 .git.backup-before-rewrite2
+
+# AI Agent & IDE Metadata
+AGENTS.md
+CLAUDE.md
+.claude/
+.gemini/
+.cursor/
+.cursorrules
+.vscode/
+.idea/
+
+# Database & local data
+*.sqlite*
+*.db*
+*.bak
