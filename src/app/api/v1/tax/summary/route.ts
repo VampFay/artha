@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { requireAuth, requirePermission, errorResponse } from "@/lib/security/middleware";
 import { getEffectiveTaxRules } from "@/lib/enterprise/custom-tax-rules";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
+import { computeSurcharge } from "@/lib/tax-engine";
 
 export async function GET(req: NextRequest) {
   try {
@@ -90,8 +91,11 @@ function computeTaxWithRules(taxableIncome: number, slabs: any[], rules: any, re
     tax = Math.max(0, tax - rebateAmount);
   }
 
-  // Apply cess
-  tax += tax * (rules.cess_rate || 0.04);
+  // Apply surcharge for high earners (> ₹50L)
+  const surcharge = computeSurcharge(taxableIncome, tax, regime);
 
-  return Math.round(tax);
+  // Apply cess on (tax + surcharge)
+  const totalTax = Math.round((tax + surcharge) * (1 + (rules.cess_rate ?? 0.04)));
+
+  return totalTax;
 }

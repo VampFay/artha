@@ -7,6 +7,9 @@ const retirementSchema = z.object({
   targetAge: z.number().int().min(20).max(110),
   monthlyExpense: z.number().positive().max(10_000_000),
   currentCorpus: z.number().min(0).max(1_000_000_000),
+  inflationRate: z.number().min(0).max(0.20).optional().default(0.06),
+  returnRate: z.number().min(0).max(0.30).optional().default(0.12),
+  withdrawalRate: z.number().min(0.01).max(0.10).optional().default(0.04),
 }).refine(d => d.targetAge > d.currentAge, { message: "Target age must be greater than current age" });
 
 export async function POST(req: NextRequest) {
@@ -21,11 +24,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json({ detail: "Invalid input", errors: parsed.error.issues }, { status: 400 });
     }
-    const { currentAge, targetAge, monthlyExpense, currentCorpus } = parsed.data;
-
-    const inflationRate = 0.06;
-    const returnRate = 0.12;
-    const withdrawalRate = 0.04;
+    const { currentAge, targetAge, monthlyExpense, currentCorpus, inflationRate, returnRate, withdrawalRate } = parsed.data;
 
     const yearsToRetirement = targetAge - currentAge;
     const futureMonthlyExpense = monthlyExpense * Math.pow(1 + inflationRate, yearsToRetirement);

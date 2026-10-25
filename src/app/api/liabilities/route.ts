@@ -26,8 +26,21 @@ export async function GET(req: NextRequest) {
     const largestLoan = loans[0];
     let prepaymentInsight = "No active loans to simulate prepayment.";
     if (largestLoan) {
-      const interestSaved = largestLoan.remaining * (largestLoan.rate / 100) * (largestLoan.tenureLeftMonths / 12) * 0.15;
-      prepaymentInsight = `Making one extra EMI payment of ₹${largestLoan.emi.toLocaleString("en-IN")} this year on your ${largestLoan.name} will save you approximately ₹${Math.round(interestSaved).toLocaleString("en-IN")} in interest over the loan tenure.`;
+      const extra = Math.min(largestLoan.emi, largestLoan.remaining);
+      const r = (largestLoan.rate / 100) / 12;
+      let interestSaved = 0;
+      if (r > 0 && largestLoan.tenureLeftMonths > 0) {
+        const currentInterest = Math.max(0, largestLoan.tenureLeftMonths * largestLoan.emi - largestLoan.remaining);
+        const denominator = largestLoan.emi - (largestLoan.remaining - extra) * r;
+        if (denominator > 0) {
+          const newTenure = Math.log(largestLoan.emi / denominator) / Math.log(1 + r);
+          const newInterest = Math.max(0, extra + (newTenure * largestLoan.emi) - largestLoan.remaining);
+          interestSaved = Math.max(0, Math.round(currentInterest - newInterest));
+        } else {
+          interestSaved = Math.round(extra * r * largestLoan.tenureLeftMonths);
+        }
+      }
+      prepaymentInsight = `Making one extra EMI payment of ₹${largestLoan.emi.toLocaleString("en-IN")} this year on your ${largestLoan.name} will save you approximately ₹${interestSaved.toLocaleString("en-IN")} in interest over the loan tenure.`;
     }
 
     return NextResponse.json({
