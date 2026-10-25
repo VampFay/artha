@@ -1,21 +1,18 @@
-MIT License
+PROPRIETARY AND CONFIDENTIAL
 
-Copyright (c) 2026 VampFay
+Copyright (c) 2026 VampFay. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This software, source code, underlying algorithms, mathematical models, and associated documentation (the "Software") are the proprietary and confidential property of VampFay.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. PROPRIETARY RIGHTS & RESTRICTIONS:
+   - The Software is strictly proprietary. No license, express or implied, is granted to any party to copy, modify, distribute, reproduce, create derivative works from, sublicense, sell, or commercially exploit this Software, in whole or in part, without prior written authorization from the copyright holder.
+   - Reverse engineering, decompilation, disassembly, or extraction of algorithms, mathematical formulas, heuristics, and business logic is strictly prohibited.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. NO UNINTENDED WAIVER:
+   - Any prior public visibility or license notice is hereby superseded and revoked. The presence of this code in any shared version control repository does not constitute publication or abandonment of intellectual property rights, copyright, or trade secret status.
+
+3. CONFIDENTIALITY & TRADE SECRETS:
+   - All financial algorithms, reducing-balance loan prepayment models, tax engine heuristics, and data pipelines contained herein represent valuable intellectual property and trade secrets.
+
+4. DISCLAIMER OF WARRANTIES:
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM OR IN CONNECTION WITH THE SOFTWARE.
