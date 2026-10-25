@@ -91,3 +91,4 @@ CLAUDE.md
 *.sqlite*
 *.db*
 *.bak
+.run/
