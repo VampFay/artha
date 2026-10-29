@@ -92,3 +92,9 @@ CLAUDE.md
 *.db*
 *.bak
 .run/
+
+# Private GTM and commercial assets
+GTM/
+/GTM/
+*.pdf
+
