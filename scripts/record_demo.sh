@@ -5,6 +5,11 @@
 # Don't exit on error — we want to capture the full journey even if some steps fail
 set +e
 
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BACKEND_DIR="${BACKEND_DIR:-$ROOT_DIR/backend}"
+FRONTEND_DIR="${FRONTEND_DIR:-$ROOT_DIR}"
+DEMO_OUT="${DEMO_OUT:-$ROOT_DIR/download/FinSight_AI_Demo.webm}"
+
 echo "=========================================="
 echo "FinSight AI — Full Demo Recording"
 echo "=========================================="
@@ -21,11 +26,11 @@ sleep 2
 
 # === 1. Start backend + frontend, keep alive ===
 echo "[1/12] Starting backend + frontend..."
-cd /home/z/my-project/finsight-ai/backend
+cd "$BACKEND_DIR"
 rm -f finsight.db
 nohup env DATABASE_URL="sqlite+aiosqlite:///./finsight.db" python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/uvicorn.log 2>&1 &
 BACKEND_PID=$!
-cd /home/z/my-project/finsight-ai/frontend
+cd "$FRONTEND_DIR"
 nohup pnpm dev > /tmp/nextjs.log 2>&1 &
 FRONTEND_PID=$!
 
@@ -50,7 +55,7 @@ curl -sS -o /dev/null http://127.0.0.1:3000 2>&1 && echo "  ✓ frontend respond
 
 # === 2. Seed demo data ===
 echo "[2/12] Seeding demo data..."
-cd /home/z/my-project/finsight-ai/backend
+cd "$BACKEND_DIR"
 DATABASE_URL="sqlite+aiosqlite:///./finsight.db" python3 scripts/seed.py 2>&1 | tail -2
 DATABASE_URL="sqlite+aiosqlite:///./finsight.db" python3 scripts/seed_demo_data.py 2>&1 | tail -3
 
@@ -63,7 +68,7 @@ agent-browser wait 2000 > /dev/null 2>&1
 
 # === 4. Start recording ===
 echo "[4/12] Starting video recording..."
-agent-browser record start /home/z/my-project/download/FinSight_AI_Demo.webm 2>&1 | tail -2
+agent-browser record start "$DEMO_OUT" 2>&1 | tail -2
 agent-browser wait 3000 > /dev/null 2>&1
 
 # === 5. Landing page (let it breathe) ===
@@ -175,7 +180,7 @@ agent-browser record stop 2>&1 | tail -3
 
 echo "=========================================="
 echo "Demo video saved!"
-ls -lh /home/z/my-project/download/FinSight_AI_Demo.webm 2>&1
+ls -lh "$DEMO_OUT" 2>&1
 echo "=========================================="
 
 # Cleanup

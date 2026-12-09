@@ -1,7 +1,7 @@
 /**
  * Generate: ARTHA Pre-Deployment & Professional Use Plan
  * Style: Tech minimal (DM-1 Deep Cyan palette, R1 cover recipe)
- * Output: /home/z/my-project/download/ARTHA-Deployment-Plan.docx
+ * Output: download/ARTHA-Deployment-Plan.docx
  */
 
 const {
@@ -1134,7 +1134,7 @@ const coverConfig = {
   englishLabel: "TECHNICAL PLAN",
   metaLines: [
     "Prepared for: VampFay (solo developer)",
-    "Repository: github.com/VampFay/artha-ai",
+    "Repository: github.com/VampFay/artha",
     "Date: September 2026",
     "Status: DRAFT — for execution",
   ],
@@ -1286,7 +1286,7 @@ const doc = new Document({
 // ─────────────────────────────────────────────────────────────────────
 // WRITE
 // ─────────────────────────────────────────────────────────────────────
-const outPath = "/home/z/my-project/download/ARTHA-Deployment-Plan.docx";
+const outPath = path.resolve(__dirname, "..", "download", "ARTHA-Deployment-Plan.docx");
 Packer.toBuffer(doc).then((buf) => {
   fs.writeFileSync(outPath, buf);
   console.log(`✓ Generated: ${outPath}`);

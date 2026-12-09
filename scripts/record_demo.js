@@ -2,15 +2,15 @@
 // Starts backend + frontend as child processes, seeds, then records the full demo.
 // Everything runs in one Node process so nothing gets killed between steps.
 
-const { chromium } = require("/home/z/.npm-global/lib/node_modules/playwright");
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
 const { spawn, execSync } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
 
-const OUT = "/home/z/my-project/download/FinSight_AI_Demo.webm";
-const BACKEND_DIR = "/home/z/my-project/finsight-ai/backend";
-const FRONTEND_DIR = "/home/z/my-project/finsight-ai/frontend";
+const OUT = process.env.DEMO_OUT || path.resolve(__dirname, "..", "download", "FinSight_AI_Demo.webm");
+const BACKEND_DIR = process.env.BACKEND_DIR || path.resolve(__dirname, "..", "backend");
+const FRONTEND_DIR = process.env.FRONTEND_DIR || path.resolve(__dirname, "..");
 const BASE_FE = "http://127.0.0.1:3000";
 const BASE_BE = "http://127.0.0.1:8000";
 

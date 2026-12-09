@@ -6,7 +6,7 @@ multi-line string concatenation that breaks across statements.
 
 from pathlib import Path
 
-PHASES_DIR = Path("/home/z/my-project/finsight-ai/docs/phases")
+PHASES_DIR = Path(__file__).resolve().parent.parent / "docs" / "phases"
 PHASES_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -17,7 +17,7 @@ def step(num, action, verify, on_failure=""):
     return "".join(parts)
 
 
-def phase_file(filename, goal, prereqs, ponytail, steps, exit_criteria, pitfalls):
+def phase_file(filename, goal, prereqs, focus, steps, exit_criteria, pitfalls):
     """Render a single phase markdown file from structured parts."""
     content = f"""# {filename.replace('-', ' ').replace('.md', '').title()}
 
@@ -27,8 +27,8 @@ def phase_file(filename, goal, prereqs, ponytail, steps, exit_criteria, pitfalls
 ## Prerequisites
 {prereqs}
 
-## Ponytail focus
-{ponytail}
+## Engineering focus
+{focus}
 
 ## Atomic steps
 {''.join(steps)}
@@ -50,7 +50,7 @@ phase_file(
     "ui-01-research-flow.md",
     goal="Understand the user journey before building any screen. Spend 6 hours here, save 30 hours of rework later.",
     prereqs="- The source plan (`FinSight AI Implementation Plan.docx`) read in full.\n- A place to write notes (Markdown in `docs/srs/`).",
-    ponytail="**Rung 1 — Does this need to exist at all?** This phase exists to *delete* features before they cost you a week of code. Every 'skip this' decision here is a phase you don't build.",
+    focus="**Rung 1 — Does this need to exist at all?** This phase exists to *delete* features before they cost you a week of code. Every 'skip this' decision here is a phase you don't build.",
     steps=[
         step("S-UI1.1", "Create `docs/srs/` directory. Create empty files: `personas.md`, `journey.md`, `pain-points.md`, `feature-priority.md`, `ui-flow.md`.", "`ls docs/srs/` shows 5 files."),
         step("S-UI1.2", "Write 4 personas in `personas.md`. Template per persona: Name / Age / Occupation / Income source / Financial confidence (1-5) / Goal / Frustration. Personas: (1) First-time taxpayer, 23, fresh graduate; (2) Salaried employee, 28, 80k/month; (3) Student with internship income, 21; (4) Freelancer, 26, irregular income.", "Each persona has all 7 fields filled.", "If you can't fill a field, you don't know the user well enough — interview a real person matching that persona."),
@@ -78,7 +78,7 @@ phase_file(
     "ui-02-wireframing.md",
     goal="Produce low-fidelity layouts for every screen before writing any frontend code. A wireframe is cheap; a coded component is expensive.",
     prereqs="- UI-1 complete (flow diagram tells you which screens to wireframe).",
-    ponytail="**Rung 1 — Does this screen need to exist?** If a screen isn't on the user journey, don't wireframe it.",
+    focus="**Rung 1 — Does this screen need to exist?** If a screen isn't on the user journey, don't wireframe it.",
     steps=[
         step("S-UI2.0", "Pick your tool. Excalidraw (free, fast, hand-drawn feel) or Figma (free tier, more polish). Don't use pen/paper — you need to share these.", "Tool opens, you can create a frame."),
         step("S-UI2.1", "Landing page. Sections: hero (1-line value prop + CTA 'Get started'), 3-feature highlight, 'How it works' 3-step, footer with disclaimer. No real copy — use Lorem Ipsum if you must.", "Wireframe has 4 sections, fits on one screen at desktop width."),
@@ -114,7 +114,7 @@ phase_file(
     "ui-03-design-system.md",
     goal="Lock the visual language before coding. Every shadcn/ui customization, every Tailwind token, every chart color comes from this phase.",
     prereqs="- UI-2 complete (wireframes show what components you need).",
-    ponytail="**Rung 4 — Native platform features first.** Use CSS custom properties and Tailwind tokens. Don't pull in a styled-components theme engine. shadcn/ui is already installed — use its tokens.",
+    focus="**Rung 4 — Native platform features first.** Use CSS custom properties and Tailwind tokens. Don't pull in a styled-components theme engine. shadcn/ui is already installed — use its tokens.",
     steps=[
         step("S-UI3.1", "Color palette. Define in HSL for Tailwind. Primary: deep blue `hsl(221 83% 53%)` (trust). Accent: emerald `hsl(142 71% 45%)` (positive/success). Warning: amber `hsl(38 92% 50%)`. Danger: red `hsl(0 84% 60%)`. Neutral grays: 0, 50, 100, 200, 400, 600, 900. Background: white. Foreground: `hsl(221 39% 11%)`.", "Write to `docs/design-system.md` as a table with hex + HSL."),
         step("S-UI3.2", "Typography. Font: Inter (Latin) + Noto Sans (Devanagari fallback). Sizes (rem): xs 0.75, sm 0.875, base 1, lg 1.125, xl 1.25, 2xl 1.5, 3xl 1.875, 4xl 2.25, 5xl 3. Line height: 1.5 body, 1.2 headings. Weight: 400 body, 500 medium, 600 semibold, 700 bold.", "Add to `docs/design-system.md`."),
@@ -142,12 +142,12 @@ phase_file(
     "phase-00-setup.md",
     goal="Have a running frontend + backend + database by end of phase. Nothing else. No business logic yet.",
     prereqs="- UI-1, UI-2, UI-3 complete.",
-    ponytail="**Rung 5 — Use what the scaffolder gives you.** Don't hand-roll Next.js config. Don't write a custom FastAPI app factory. Use the official starters.",
+    focus="**Rung 5 — Use what the scaffolder gives you.** Don't hand-roll Next.js config. Don't write a custom FastAPI app factory. Use the official starters.",
     steps=[
         step("S-0.1", "Create the GitHub repo. Name: `finsight-ai`. Private. Add README with project title + one-line description + link to original plan. Don't init with README (we have one).", "`git remote -v` shows your GitHub URL."),
-        step("S-0.2", "Initialize frontend. `cd /home/z/my-project/finsight-ai && npx create-next-app@latest frontend --typescript --tailwind --app --src-dir --import-alias '@/*' --use-pnpm --no-eslint --yes`. Then `cd frontend && pnpm dlx shadcn@latest init -d`.", "`cd frontend && pnpm dev` starts on http://localhost:3000 and shows the Next.js default page.", "If shadcn init fails, run `pnpm dlx shadcn@latest init` and answer prompts: style=new-york, base color=slate, css variables=yes."),
+        step("S-0.2", "Initialize frontend. `npx create-next-app@latest frontend --typescript --tailwind --app --src-dir --import-alias '@/*' --use-pnpm --no-eslint --yes`. Then `cd frontend && pnpm dlx shadcn@latest init -d`.", "`cd frontend && pnpm dev` starts on http://localhost:3000 and shows the Next.js default page.", "If shadcn init fails, run `pnpm dlx shadcn@latest init` and answer prompts: style=new-york, base color=slate, css variables=yes."),
         step("S-0.3", "Add frontend deps: `pnpm add recharts react-hook-form @hookform/resolvers zod lucide-react`. Add dev: `pnpm add -D eslint @typescript-eslint/eslint-plugin @typescript-eslint/parser eslint-config-next prettier prettier-plugin-tailwindcss`.", "`pnpm install` completes with no errors. `pnpm lint` runs."),
-        step("S-0.4", "Initialize backend. `cd /home/z/my-project/finsight-ai && mkdir backend && cd backend && python3 -m venv .venv && source .venv/bin/activate && pip install fastapi uvicorn[standard] sqlalchemy[asyncio] alembic asyncpg pydantic pydantic-settings python-jose[cryptography] passlib[bcrypt] python-multipart pdfplumber pymupdf pytesseract pillow reportlab openai python-dotenv`. Pin: `pip freeze > requirements.txt`.", "`uvicorn app.main:app --reload` runs and `curl http://localhost:8000/health` returns `{\"status\":\"ok\"}` (after S-0.5)."),
+        step("S-0.4", "Initialize backend. `mkdir backend && cd backend && python3 -m venv .venv && source .venv/bin/activate && pip install fastapi uvicorn[standard] sqlalchemy[asyncio] alembic asyncpg pydantic pydantic-settings python-jose[cryptography] passlib[bcrypt] python-multipart pdfplumber pymupdf pytesseract pillow reportlab openai python-dotenv`. Pin: `pip freeze > requirements.txt`.", "`uvicorn app.main:app --reload` runs and `curl http://localhost:8000/health` returns `{\"status\":\"ok\"}` (after S-0.5)."),
         step("S-0.5", "Create backend structure. `backend/app/__init__.py`, `backend/app/main.py`, `backend/app/core/config.py`, `backend/app/core/database.py`, `backend/app/core/security.py`. `main.py` has a `/health` endpoint returning `{\"status\":\"ok\"}`. `config.py` reads `DATABASE_URL`, `JWT_SECRET`, `JWT_ALGORITHM=HS256`, `JWT_EXPIRE_MINUTES=1440` from env.", "`python -c 'from app.main import app'` imports without error."),
         step("S-0.6", "Install ruff. `pip install ruff`. Add `backend/pyproject.toml` with ruff config: line-length=100, target Python 3.11, select=['E','F','I','N','W','B','UP','SIM']. Run `ruff check app/`.", "`ruff check app/` returns 0 issues."),
         step("S-0.7", "Write `docker-compose.yml` at project root. Services: `db` (postgres:15-alpine, env POSTGRES_USER/PASSWORD/DB, volume `pgdata`, port 5432), `backend` (build `./backend`, env `DATABASE_URL=postgresql+asyncpg://finsight:finsight@db:5432/finsight`, port 8000, depends_on db), `frontend` (build `./frontend`, port 3000, depends_on backend).", "`docker-compose up -d` starts all 3 services. `docker-compose ps` shows all 'up'.", "If postgres won't start, check port 5432 isn't already in use: `lsof -i :5432`."),
@@ -156,7 +156,7 @@ phase_file(
         step("S-0.10", "Write `.env.example` at project root with all env vars: `DATABASE_URL=postgresql+asyncpg://finsight:finsight@localhost:5432/finsight`, `JWT_SECRET=change-me-in-prod`, `JWT_ALGORITHM=HS256`, `JWT_EXPIRE_MINUTES=1440`, `OPENAI_API_KEY=`, `UPLOAD_DIR=./uploads`, `MAX_UPLOAD_MB=10`.", "File exists. `cp .env.example .env` and the app still boots (with empty OPENAI_API_KEY)."),
         step("S-0.11", "Write `.gitignore`. Include: `__pycache__/`, `*.pyc`, `.venv/`, `node_modules/`, `.next/`, `dist/`, `build/`, `*.log`, `.env`, `uploads/`, `reports/*.pdf`, `*.sqlite3`, `.DS_Store`, `.idea/`, `.vscode/`.", "`git status` is clean (no node_modules or .venv showing as untracked)."),
         step("S-0.12", "Write root `README.md`. Sections: title, one-line description, architecture diagram (Mermaid), stack, setup (`docker-compose up`), dev (`cd backend && uvicorn app.main:app --reload` + `cd frontend && pnpm dev`), env vars table, license (MIT).", "README renders cleanly on GitHub (preview)."),
-        step("S-0.13", "Copy ponytail's `AGENTS.md` to project root: `cp /home/z/my-project/ponytail/AGENTS.md /home/z/my-project/finsight-ai/AGENTS.md`. This auto-loads ponytail rules in any ponytail-aware agent (Cursor, Codex, Claude Code, etc.).", "`cat AGENTS.md | head -5` shows ponytail rules."),
+        step("S-0.13", "Document engineering conventions in `docs/CONTRIBUTING.md` (coding standards, security boundaries, and testing expectations).", "`cat docs/CONTRIBUTING.md | head -5` shows project conventions."),
         step("S-0.14", "Set up pre-commit. `pip install pre-commit`. Write `.pre-commit-config.yaml` with hooks: ruff (backend), ruff-format (backend), eslint (frontend, language: node), prettier (frontend). `pre-commit install`.", "`git commit` runs the hooks. Try committing a file with an unused import — the commit should be rejected."),
         step("S-0.15", "First real commit. `git add -A && git commit -m 'phase-0: project scaffold (next.js + fastapi + postgres + docker)'`. Then `git tag phase-0-complete`.", "`git log` shows one commit. `git tag` shows `phase-0-complete`."),
         step("S-0.16", "Smoke test. `docker-compose down -v && docker-compose up -d --build`. Wait 30s. `curl http://localhost:8000/health` → `{\"status\":\"ok\"}`. `curl http://localhost:3000` → HTML response. `docker-compose exec db psql -U finsight -d finsight -c '\\dt'` → no tables yet (expected).", "All 3 services respond. No errors in `docker-compose logs`.", "If backend can't reach db, check `DATABASE_URL` host is `db` (service name), not `localhost`."),
@@ -167,7 +167,7 @@ phase_file(
 - [ ] Postgres running in Docker
 - [ ] `docker-compose up` works end-to-end
 - [ ] `.env.example`, `.gitignore`, `README.md` exist
-- [ ] `AGENTS.md` (ponytail rules) at project root
+- [ ] Engineering conventions documented in `docs/CONTRIBUTING.md`
 - [ ] Pre-commit hooks installed
 - [ ] Committed + tagged `phase-0-complete`""",
     pitfalls="""- **Skipping Docker**. You'll regret it when you deploy. Set it up now.
@@ -182,7 +182,7 @@ phase_file(
     "phase-01-database.md",
     goal="Have a versioned, migrated PostgreSQL schema with all 11 tables from §6 of the original plan. Seed data loads cleanly.",
     prereqs="- Phase 0 complete (docker-compose up works, Postgres reachable).",
-    ponytail="**Rung 4 — DB constraints over app code.** Every foreign key, every CHECK, every NOT NULL lives in the DB. App-level validation is for user-friendly errors only, not data integrity.",
+    focus="**Rung 4 — DB constraints over app code.** Every foreign key, every CHECK, every NOT NULL lives in the DB. App-level validation is for user-friendly errors only, not data integrity.",
     steps=[
         step("S-1.1", "Init Alembic. `cd backend && alembic init alembic`. Edit `alembic.ini`: set `sqlalchemy.url = ` (we'll override via env). Edit `alembic/env.py` to read `DATABASE_URL` from env and import `app.models` so autogenerate sees them.", "`alembic current` runs without error (returns empty, no migrations yet)."),
         step("S-1.2", "Create `backend/app/models/__init__.py` and `backend/app/models/base.py` with `Base = declarative_base()`. Create `backend/app/models/user.py` with the `User` model: `id` (UUID PK, default `uuid4`), `name` (str, not null), `email` (str, unique, not null, indexed), `password_hash` (str, not null), `created_at` (datetime, server_default now()), `updated_at` (datetime, onupdate now()).", "`python -c 'from app.models.user import User; print(User.__table__)'` prints the table definition."),
@@ -222,13 +222,13 @@ phase_file(
     "phase-02-auth-consent.md",
     goal="A user can register, log in, accept/revise consent, and access protected routes. JWT-based. Passwords hashed with bcrypt. No document processing without consent.",
     prereqs="- Phase 1 complete (users + user_consents tables exist).",
-    ponytail="**NEVER LAZY HERE.** This is a security boundary. Rung 1 (YAGNI) does not apply — every validation, every check, every audit log entry stays. Full stop.",
+    focus="**NEVER LAZY HERE.** This is a security boundary. Rung 1 (YAGNI) does not apply — every validation, every check, every audit log entry stays. Full stop.",
     steps=[
         step("S-2.1", "Password hashing util. `backend/app/core/security.py`: `hash_password(plain: str) -> str` using `passlib.context.CryptContext(schemes=['bcrypt'])`. `verify_password(plain, hashed) -> bool`. `create_access_token(data: dict, expires_minutes: int = 1440) -> str` using `python-jose`. `decode_access_token(token) -> dict`.", "Unit test: `hash_password('x')` != 'x'. `verify_password('x', hash)` is True. Token decodes back to original data."),
         step("S-2.2", "Auth schemas. `backend/app/schemas/auth.py`: `UserCreate` (name, email, password — min 8 chars, regex for at least 1 letter + 1 digit), `UserLogin` (email, password), `UserOut` (id, name, email, created_at — never password_hash), `TokenOut` (access_token, token_type='bearer'). Use Pydantic v2 with `email_str=True`.", "`UserCreate(email='not-email')` raises ValidationError."),
         step("S-2.3", "`POST /auth/register`. `backend/app/routers/auth.py`: receive `UserCreate`, check email not already in DB (409 if exists), hash password, insert user, return `UserOut` + `TokenOut`. Log to `audit_logs` action='register'.", "`curl -X POST localhost:8000/auth/register -H 'Content-Type: application/json' -d '{\"name\":\"Demo\",\"email\":\"demo@x.com\",\"password\":\"demo1234\"}'` returns 201 with token.", "If 500, check `JWT_SECRET` env is set."),
         step("S-2.4", "`POST /auth/login`. Receive `UserLogin`, fetch user by email (404 if not found), verify password (401 if wrong), issue JWT, return `TokenOut`. Log to `audit_logs` action='login' or 'login_failed'.", "Login with demo user returns 200 + token. Wrong password returns 401."),
-        step("S-2.5", "`POST /auth/logout`. Stateless JWT is anti-pattern (Rung 1: skip token blocklist for FYP). Just return 200 + tell client to delete token. Log to `audit_logs` action='logout'.", "Endpoint returns 200.", "Note in code: `# ponytail: stateless logout, client discards token. upgrade: token blocklist if we add multi-device session control.`"),
+        step("S-2.5", "`POST /auth/logout`. Stateless JWT is anti-pattern (Rung 1: skip token blocklist for FYP). Just return 200 + tell client to delete token. Log to `audit_logs` action='logout'.", "Endpoint returns 200.", "Note in code: `# note: stateless logout, client discards token. upgrade: token blocklist if we add multi-device session control.`"),
         step("S-2.6", "`get_current_user` dependency. `backend/app/core/deps.py`: `async def get_current_user(token: str = Depends(oauth2_scheme), db = Depends(get_db)) -> User`. Decode JWT (401 if invalid/expired), fetch user from DB (401 if not found), return user.", "Calling `/users/me` with valid token returns the user. Without token returns 401."),
         step("S-2.7", "`require_consent` dependency. `async def require_consent(user = Depends(get_current_user), db = Depends(get_db)) -> User`: query `user_consents` for this user where `consent_type='document_processing'` AND `accepted_at IS NOT NULL` AND `revoked_at IS NULL`. 403 if not found. Returns user.", "Without consent, calling `/documents` POST returns 403 with `{\"detail\":\"Consent required\"}`."),
         step("S-2.8", "`GET /users/me`. Returns `UserOut` for the authenticated user. Uses `get_current_user`.", "Returns the logged-in user's data, no password_hash field."),
@@ -268,7 +268,7 @@ phase_file(
     "phase-03-upload.md",
     goal="User can upload a financial document (PDF/JPG/PNG/CSV/XLSX), the system stores it, dedups via hash, and shows a processing status badge. No OCR or extraction yet — that's Phase 4.",
     prereqs="- Phase 2 complete (auth + consent gates work).",
-    ponytail="**Rung 3 — stdlib for file ops.** `hashlib.sha256`, `pathlib.Path`, `shutil.copyfileobj`. No need for any file-upload library beyond what FastAPI gives you (`UploadFile`).",
+    focus="**Rung 3 — stdlib for file ops.** `hashlib.sha256`, `pathlib.Path`, `shutil.copyfileobj`. No need for any file-upload library beyond what FastAPI gives you (`UploadFile`).",
     steps=[
         step("S-3.1", "Document schemas. `backend/app/schemas/document.py`: `DocumentOut` (id, document_type, file_name, file_size_bytes, mime_type, processing_status, confidence_score, error_message, created_at), `DocumentListOut` (items: list[DocumentOut], total: int). Pydantic v2.", "Schemas import cleanly."),
         step("S-3.2", "Upload validation util. `backend/app/services/upload.py`: `validate_upload(file: UploadFile) -> None`. Checks: (1) extension in allowed set {pdf, jpg, jpeg, png, csv, xlsx}, (2) mime type matches extension (use stdlib `mimetypes`), (3) size <= MAX_UPLOAD_MB (read in chunks of 64KB to avoid loading whole file into memory). Raise `HTTPException(400)` with a useful message on each failure.", "Test: upload a 11MB file → 400. Upload a .txt → 400. Upload a .pdf that's actually a .txt renamed → 400 (if magic bytes checked) or accepted (if only extension checked)."),
@@ -308,7 +308,7 @@ phase_file(
     "phase-04-ocr-processing.md",
     goal="Convert uploaded documents into clean text + tables. Detect document type. Update `processing_status`. No field extraction yet — that's Phase 5.",
     prereqs="- Phase 3 complete (uploads work).\n- Tesseract installed (it's in the Dockerfile from Phase 0).",
-    ponytail="**Rung 5 — installed deps first.** `pdfplumber` + `pytesseract` + `pillow`. Don't add `easyocr` or `paddleocr` unless `pytesseract` demonstrably fails on your test fixtures.",
+    focus="**Rung 5 — installed deps first.** `pdfplumber` + `pytesseract` + `pillow`. Don't add `easyocr` or `paddleocr` unless `pytesseract` demonstrably fails on your test fixtures.",
     steps=[
         step("S-4.1", "Sample fixtures. Place in `sample-data/`: 1 salary slip (PDF with text), 1 Form 16 (PDF with text), 1 bank statement (PDF with text + tables), 1 scanned salary slip (image PDF — generate by scanning or use a sample image). Name them clearly: `salary_slip_sample.pdf`, `form16_sample.pdf`, etc.", "`ls sample-data/` shows the fixtures."),
         step("S-4.2", "PDF text extractor. `backend/app/services/extractors/pdf.py`: `extract_text(path: Path) -> str`. Use `pdfplumber.open(path) as pdf: return '\\n\\n'.join(page.extract_text() or '' for page in pdf.pages)`. If text is empty or <50 chars, raise `NeedsOCR` exception.", "Calling `extract_text` on `salary_slip_sample.pdf` returns the visible text. On scanned PDF, raises `NeedsOCR`."),
@@ -349,7 +349,7 @@ phase_file(
     "phase-05-ai-extraction.md",
     goal="Extract structured financial fields from document text. 3-layer strategy: regex → tables → LLM (only when needed). Confidence scores on every field. User can verify/edit.",
     prereqs="- Phase 4 complete (text + tables extracted).",
-    ponytail="**Rung 3 — `re` stdlib is Layer 1.** Don't reach for an LLM until regex demonstrably fails. Plan §5 explicitly says this.",
+    focus="**Rung 3 — `re` stdlib is Layer 1.** Don't reach for an LLM until regex demonstrably fails. Plan §5 explicitly says this.",
     steps=[
         step("S-5.1", "Field schemas. `backend/app/schemas/extraction.py`: `ExtractedFieldOut` (id, document_id, field_name, field_value, confidence_score, verified_by_user, source_snippet), `FieldExtractionResult` (field_name, value, confidence, source_snippet). Pydantic v2.", "Schemas import cleanly."),
         step("S-5.2", "Layer 1: regex extractor base. `backend/app/services/extraction/regex_base.py`: `find_field(text: str, patterns: list[str], field_name: str) -> FieldExtractionResult | None`. Try each pattern in order, return first match. Confidence: 0.9 if exact match, 0.75 if fuzzy. `source_snippet`: 50 chars around the match.", "Test: `find_field('Basic Salary: 25000', [r'Basic Salary:?\\s*(\\d+)'], 'basic_salary')` returns `{value: '25000', confidence: 0.9}`."),
@@ -359,7 +359,7 @@ phase_file(
         step("S-5.6", "Layer 1: insurance receipt extractor. `backend/app/services/extraction/insurance.py`. Patterns for: policyholder_name, premium_amount (regex `Premium.*?(\\d+(?:,\\d+)*)`), policy_type, payment_date, insurer_name.", "Run on a sample insurance receipt → fields extracted."),
         step("S-5.7", "Layer 1: loan certificate extractor. `backend/app/services/extraction/loan.py`. Patterns for: borrower_name, loan_account_number, interest_amount, principal_amount, financial_year.", "Run on a sample loan certificate → fields extracted."),
         step("S-5.8", "Layer 2: table extractor (already done in Phase 4, wire it here). For bank statements, use table output. For salary slips with tabular layout, also try tables. Convert table cells to field-value pairs using header detection.", "For a tabular salary slip, Layer 2 finds fields Layer 1 missed (e.g. when 'Basic' is a row label and '25000' is the next column)."),
-        step("S-5.9", "Layer 3: LLM extractor (fallback only). `backend/app/services/extraction/llm.py`: `extract_missing(text: str, doc_type: str, missing_fields: list[str]) -> list[FieldExtractionResult]`. Uses `openai` SDK (chat completion with structured output). Prompt: 'Extract these fields from the document text: {missing_fields}. Return JSON: {field_name: {value, confidence}}.' Confidence from LLM = 0.6 (always lower than regex, because regex is more trustworthy for exact matches). Skip if `OPENAI_API_KEY` is empty (Rung 1: optional).", "If OPENAI_API_KEY set, LLM extracts fields regex missed. If not set, function returns empty list (graceful degradation).", "Mark: `# ponytail: LLM fallback only, regex first. upgrade: local LLM if API costs matter.`"),
+        step("S-5.9", "Layer 3: LLM extractor (fallback only). `backend/app/services/extraction/llm.py`: `extract_missing(text: str, doc_type: str, missing_fields: list[str]) -> list[FieldExtractionResult]`. Uses `openai` SDK (chat completion with structured output). Prompt: 'Extract these fields from the document text: {missing_fields}. Return JSON: {field_name: {value, confidence}}.' Confidence from LLM = 0.6 (always lower than regex, because regex is more trustworthy for exact matches). Skip if `OPENAI_API_KEY` is empty (Rung 1: optional).", "If OPENAI_API_KEY set, LLM extracts fields regex missed. If not set, function returns empty list (graceful degradation).", "Mark: `# note: LLM fallback only, regex first. upgrade: local LLM if API costs matter.`"),
         step("S-5.10", "Confidence scoring. Already done in each layer. Consolidate in `extraction/__init__.py`: `extract_fields(text: str, tables: list, doc_type: str) -> list[FieldExtractionResult]`. Strategy: (1) run Layer 1, (2) for any expected field not found, try Layer 2, (3) for any still missing, try Layer 3. Take the highest-confidence result per field.", "Running on salary_slip_sample returns all expected fields with confidence scores."),
         step("S-5.11", "Save to DB. In pipeline orchestrator (Phase 4 `process_document`), after text extraction, call `extract_fields(...)`. Insert each result into `extracted_fields` table. Update `documents.confidence_score` to the average of all field confidences. Set status='extracted'.", "After processing, `extracted_fields` table has rows for the document. `documents.confidence_score` is set."),
         step("S-5.12", "`GET /documents/{id}/fields` endpoint. Returns list of `ExtractedFieldOut` for a document. Apply masking to sensitive fields (PAN, account number) — Phase 11 will formalize masking, but apply basic masking now: `mask_pan(pan) -> 'ABCDE****F'`, `mask_account(acc) -> 'XXXX1234'`.", "Returns fields with masked sensitive values."),
@@ -393,9 +393,9 @@ phase_file(
     "phase-06-tax-readiness.md",
     goal="Compute gross income, deductions, old vs new regime tax, missing documents, mismatches, and a tax readiness score. Show on a clean card-based UI.",
     prereqs="- Phase 5 complete (extracted + verified fields).",
-    ponytail="**Rung 6 — one-liner formulas.** Tax slab calculation is a `sum()` with a sliding window. Don't build a class hierarchy for it.",
+    focus="**Rung 6 — one-liner formulas.** Tax slab calculation is a `sum()` with a sliding window. Don't build a class hierarchy for it.",
     steps=[
-        step("S-6.1", "Tax config. `backend/app/core/tax_config.py`: FY 2024-25 slabs. Old regime: 0-2.5L=0%, 2.5L-5L=5%, 5L-10L=20%, 10L+=30%. New regime: 0-3L=0%, 3L-7L=5%, 7L-10L=10%, 10L-12L=15%, 12L-15L=20%, 15L+=30%. Standard deduction: 50k (salaried). Cess: 4% on tax. Mark: `# ponytail: hardcoded FY24-25 slabs. upgrade: slab history table if multi-year support needed.`", "Config loads. Values match the official Indian tax slabs for FY 24-25."),
+        step("S-6.1", "Tax config. `backend/app/core/tax_config.py`: FY 2024-25 slabs. Old regime: 0-2.5L=0%, 2.5L-5L=5%, 5L-10L=20%, 10L+=30%. New regime: 0-3L=0%, 3L-7L=5%, 7L-10L=10%, 10L-12L=15%, 12L-15L=20%, 15L+=30%. Standard deduction: 50k (salaried). Cess: 4% on tax. Mark: `# note: hardcoded FY24-25 slabs. upgrade: slab history table if multi-year support needed.`", "Config loads. Values match the official Indian tax slabs for FY 24-25."),
         step("S-6.2", "Income aggregation service. `backend/app/services/tax/income.py`: `aggregate_income(user_id, financial_year, db) -> IncomeSummary`. Pull from `incomes` table (where verified=true). Sum by type. Return: salary_total, interest_total, other_total, gross_income.", "For a user with 12 months salary + bank interest, returns the right totals."),
         step("S-6.3", "Deduction aggregation service. `backend/app/services/tax/deductions.py`: `aggregate_deductions(user_id, fy, db) -> DeductionSummary`. Pull from `deductions` table (verified=true). Sum by type. Apply caps: 80C max 1.5L, 80D max 25k (self) / 50k (parents), HRA exemption formula (simplified: lowest of actual HRA, 50% basic for metro, 10% basic for non-metro). Return total_deductions with breakdown.", "For a user with 80C=2L, returns 1.5L (cap applied). HRA exemption calc matches expectations."),
         step("S-6.4", "Old regime calculator. `backend/app/services/tax/calculators/old_regime.py`: `calculate_tax(gross_income, total_deductions, salary_income) -> TaxBreakdown`. Taxable = gross - deductions - standard_deduction (50k if salary > 0). Apply slabs. Add 4% cess. Return: taxable_income, tax_before_cess, cess, total_tax.", "Test: gross=10L, deductions=1.5L, salary=10L → taxable=8L → tax = 0+12500+60000=72500 → cess=2900 → total=75400."),
@@ -426,7 +426,7 @@ phase_file(
 - **Recomputing tax on every page load**. Cache it. Recompute only when inputs change.
 - **Showing tables instead of cards**. Plan §6 says 'use cards'. The tax page is dense — cards make it scannable.
 - **No explanation for the score**. A number alone is meaningless. Always explain *why* the score is what it is (§5.3 of plan).
-- **HRA exemption too simplified**. Real HRA involves metro/non-metro, actual rent paid, basic salary %. If your simplification differs from real IT rules, mark it with a `ponytail:` comment and add a disclaimer in the UI.""",
+- **HRA exemption too simplified**. Real HRA involves metro/non-metro, actual rent paid, basic salary %. If your simplification differs from real IT rules, mark it with a `TODO:` comment and add a disclaimer in the UI.""",
 )
 
 # ============================================================================
@@ -435,12 +435,12 @@ phase_file(
     "phase-07-financial-health.md",
     goal="Classify expenses, compute savings rate, debt-to-income, emergency fund, subscription leakage. Show on a visual dashboard with charts.",
     prereqs="- Phase 5 complete (bank statement transactions extracted).",
-    ponytail="**Rung 3 — `collections.Counter` and `defaultdict` for classification.** Don't pull in scikit-learn just to categorize 13 transaction types. Keyword matching is enough for FYP.",
+    focus="**Rung 3 — `collections.Counter` and `defaultdict` for classification.** Don't pull in scikit-learn just to categorize 13 transaction types. Keyword matching is enough for FYP.",
     steps=[
-        step("S-7.1", "Category config. `backend/app/core/finance_config.py`: dict mapping each of the 13 categories to a list of keywords. Example: `{'Food': ['SWIGGY', 'ZOMATO', 'RESTAURANT', 'KHAANA', 'DOMINOS'], 'Travel': ['UBER', 'OLA', 'IRCTC', 'METRO', 'FUEL'], 'Subscriptions': ['NETFLIX', 'PRIME', 'SPOTIFY', 'HOTSTAR', 'DISNEY'], ...}`. Mark: `# ponytail: keyword classifier, 13 categories. upgrade: ML classifier if accuracy < 80% on real data.`", "Config loads. 13 categories, each with ≥3 keywords."),
+        step("S-7.1", "Category config. `backend/app/core/finance_config.py`: dict mapping each of the 13 categories to a list of keywords. Example: `{'Food': ['SWIGGY', 'ZOMATO', 'RESTAURANT', 'KHAANA', 'DOMINOS'], 'Travel': ['UBER', 'OLA', 'IRCTC', 'METRO', 'FUEL'], 'Subscriptions': ['NETFLIX', 'PRIME', 'SPOTIFY', 'HOTSTAR', 'DISNEY'], ...}`. Mark: `# note: keyword classifier, 13 categories. upgrade: ML classifier if accuracy < 80% on real data.`", "Config loads. 13 categories, each with ≥3 keywords."),
         step("S-7.2", "Expense classifier. `backend/app/services/finance/classify.py`: `classify_transaction(description: str) -> str`. Uppercase the description, iterate categories, return first match. Default to 'Other' if no match. Store the category on the `expenses` row (already exists from Phase 1).", "Test: 'SWIGGY order #123' → 'Food'. 'NETFLIX monthly' → 'Subscriptions'. 'ATM withdrawal' → 'Cash Withdrawal'."),
         step("S-7.3", "Bulk classify. `services/finance/classify.py`: `classify_user_expenses(user_id, db) -> int` (returns count classified). Iterate all `expenses` rows where `category IS NULL` or `category = 'Other'`. Update each. Skip rows already categorized (idempotent).", "Running once classifies all unclassified. Running again classifies 0 (idempotent)."),
-        step("S-7.4", "Wire classifier to pipeline. In Phase 5's pipeline, after extracting bank statement transactions (Layer 2), insert them as `expenses` rows with `category=NULL`. Then call `classify_user_expenses`. Mark: `# ponytail: classify-on-insert, no background job. upgrade: queue if volume > 10k transactions.`", "Upload a bank statement → expenses table populated + categorized."),
+        step("S-7.4", "Wire classifier to pipeline. In Phase 5's pipeline, after extracting bank statement transactions (Layer 2), insert them as `expenses` rows with `category=NULL`. Then call `classify_user_expenses`. Mark: `# note: classify-on-insert, no background job. upgrade: queue if volume > 10k transactions.`", "Upload a bank statement → expenses table populated + categorized."),
         step("S-7.5", "Savings rate calc. `services/finance/metrics.py`: `savings_rate(user_id, month, db) -> float`. Monthly savings = monthly income - monthly expenses. Savings rate = savings / income * 100. Return as percentage. Handle divide-by-zero (income=0 → rate=0).", "Income 80k, expenses 50k → rate = 37.5."),
         step("S-7.6", "Expense ratio. Same file: `expense_ratio(user_id, month, db) -> float`. Expenses / income * 100. Basically 100 - savings_rate, but compute independently for clarity.", "Income 80k, expenses 50k → ratio = 62.5."),
         step("S-7.7", "Debt-to-income ratio. `debt_to_income(user_id, month, db) -> float`. Monthly EMI / monthly income * 100. EMI = sum of expenses where category='EMI / Loan'.", "Income 80k, EMI 20k → ratio = 25."),
@@ -481,7 +481,7 @@ phase_file(
     "phase-08-goal-simulator.md",
     goal="User creates a financial goal, sees projected completion date, shortfall, and scenarios. Deterministic math, no AI.",
     prereqs="- Phase 7 complete (savings rate available for suggestions).",
-    ponytail="**Rung 7 — minimum code that works.** Compound interest is one formula. Don't build a 'simulation engine' with strategy classes. One function, deterministic, explainable.",
+    focus="**Rung 7 — minimum code that works.** Compound interest is one formula. Don't build a 'simulation engine' with strategy classes. One function, deterministic, explainable.",
     steps=[
         step("S-8.1", "Goal schemas. `backend/app/schemas/goal.py`: `GoalCreate` (goal_name, target_amount, current_amount=0, monthly_contribution=0, target_date=None, expected_return_rate=0.0), `GoalOut` (all fields + id + projected_completion_date + shortfall), `GoalUpdate` (partial fields).", "Schemas import cleanly."),
         step("S-8.2", "`POST /goals` endpoint. Deps: `get_current_user`. Validate: target_amount > 0, monthly_contribution >= 0, expected_return_rate between 0 and 0.3 (0-30%). Insert goal. Return `GoalOut` with computed projection. Log to audit_logs.", "Creating a goal returns it with projection fields populated."),
@@ -522,12 +522,12 @@ phase_file(
     "phase-09-ai-assistant.md",
     goal="A chat interface where the user asks questions about *their own* financial data. The assistant answers only from verified user data — never invents values, never gives investment advice.",
     prereqs="- Phase 6 (tax summary), Phase 7 (finance summary), Phase 8 (goals) complete.",
-    ponytail="**Rung 5 — use `openai` SDK directly.** Don't build an abstraction layer. Don't add LangChain. One function, one prompt, one completion.",
+    focus="**Rung 5 — use `openai` SDK directly.** Don't build an abstraction layer. Don't add LangChain. One function, one prompt, one completion.",
     steps=[
         step("S-9.1", "Assistant schemas. `backend/app/schemas/assistant.py`: `AskRequest` (question: str), `AskResponse` (answer: str, sources: list[str], suggested_followups: list[str]). Sources = the data the answer was based on (e.g. ['tax.summary', 'finance.score']).", "Schemas import cleanly."),
         step("S-9.2", "Data fetcher. `backend/app/services/assistant/context.py`: `build_context(user_id, db) -> str`. Calls the existing services (tax summary, finance summary, goals list) and returns a structured string: 'User financial summary: Gross income: X. Tax score: Y. Savings rate: Z. Top spending category: A. Goals: [list]'. Do NOT include raw transactions or raw documents. Summaries only. Mask sensitive fields.", "Returns a string ≤2000 chars containing the user's verified financial snapshot."),
         step("S-9.3", "Prompt builder. `services/assistant/prompt.py`: `build_prompt(question: str, context: str) -> list[ChatMessage]`. System message: 'You are FinSight AI, a financial assistant. Answer ONLY from the provided user data. If the answer is not in the data, say \"I don't have enough data to answer that.\" Never invent numbers. Never give investment advice. Never recommend specific stocks or funds. Be concise (max 3 sentences). End with a suggested follow-up question.' User message: question + context.", "Function returns 2 messages: system + user."),
-        step("S-9.4", "LLM client. `backend/app/services/assistant/llm.py`: `ask_llm(messages: list[ChatMessage]) -> str`. Uses `openai` SDK. Model: 'gpt-4o-mini' (cheap, fast, good enough). Temperature: 0.3 (deterministic-ish). Max tokens: 200. Returns the assistant message content. Skip if `OPENAI_API_KEY` empty — return a graceful 'Assistant not configured' message. Mark: `# ponytail: gpt-4o-mini, no streaming. upgrade: streaming + local model if cost matters.`", "Calling with a real question returns a real answer. Calling with no API key returns the fallback message."),
+        step("S-9.4", "LLM client. `backend/app/services/assistant/llm.py`: `ask_llm(messages: list[ChatMessage]) -> str`. Uses `openai` SDK. Model: 'gpt-4o-mini' (cheap, fast, good enough). Temperature: 0.3 (deterministic-ish). Max tokens: 200. Returns the assistant message content. Skip if `OPENAI_API_KEY` empty — return a graceful 'Assistant not configured' message. Mark: `# note: gpt-4o-mini, no streaming. upgrade: streaming + local model if cost matters.`", "Calling with a real question returns a real answer. Calling with no API key returns the fallback message."),
         step("S-9.5", "Suggested questions. `services/assistant/suggestions.py`: `suggested_questions(user_id, db) -> list[str]`. Rule-based, picks 4 based on user state: if tax score < 70 → 'Why is my tax readiness score low?'; if missing docs → 'What documents are missing?'; if savings rate < 20% → 'How can I improve my savings rate?'; always include 'Explain my spending pattern'. Returns 4 questions.", "Returns 4 contextual questions. Different users get different suggestions."),
         step("S-9.6", "Grounding validation. `services/assistant/validate.py`: `validate_answer(answer: str, context: str) -> bool`. Simple check: if the answer contains a number, that number must appear in the context. If not, replace the answer with 'I don't have enough data to answer that specifically.' This is a safety net against hallucination.", "Test: an answer with a fabricated number (not in context) → validation fails → fallback message returned."),
         step("S-9.7", "`POST /assistant/ask` endpoint. Deps: `get_current_user`. Flow: build context → build prompt → call LLM → validate answer → return AskResponse with sources. Log to audit_logs (action='assistant_asked', details={question, answer_length} — not the full content for privacy). Rate limit: 20 requests/hour/user (Rung 5: use `slowapi` if you must, or a simple in-memory counter — for FYP in-memory is fine).", "Posting a question returns an answer + sources + followups. Posting 21 times in an hour returns 429."),
@@ -561,7 +561,7 @@ phase_file(
     "phase-10-reports.md",
     goal="Generate 3 PDF reports: CA-Ready Tax Summary, Financial Health, Goal Simulation. Professional layout, disclaimer on every report.",
     prereqs="- Phases 6, 7, 8 complete.",
-    ponytail="**Rung 5 — ReportLab.** Don't build an HTML→PDF pipeline. ReportLab's `SimpleDocTemplate` + `Paragraph` is enough for FYP.",
+    focus="**Rung 5 — ReportLab.** Don't build an HTML→PDF pipeline. ReportLab's `SimpleDocTemplate` + `Paragraph` is enough for FYP.",
     steps=[
         step("S-10.1", "ReportLab base template. `backend/app/services/reports/base.py`: `class ReportBase` with common helpers: header (logo + report title + generated date), footer (page number + disclaimer), section heading, paragraph, table, spacing. Use Noto Serif SC for body, Noto Sans SC for headings.", "Calling `ReportBase` methods produces valid ReportLab flowables."),
         step("S-10.2", "CA-Ready Tax Summary report. `backend/app/services/reports/tax_summary.py`: `generate(user_id, db) -> bytes`. Sections: (1) User details (name, masked PAN), (2) Uploaded documents (table), (3) Income summary (table), (4) Deduction summary (table), (5) TDS summary, (6) Old vs New regime comparison (table), (7) Missing documents (list), (8) Mismatch warnings (list), (9) Verified extracted fields (table), (10) Disclaimer ('Not a substitute for professional CA advice'). Returns PDF bytes.", "Calling `generate` returns valid PDF bytes. Opening the PDF shows all 10 sections."),
@@ -598,7 +598,7 @@ phase_file(
     "phase-11-privacy-security.md",
     goal="Make the system trustworthy: masking, audit logs, real deletion, consent management UI. This is mostly consolidation of security work done in earlier phases.",
     prereqs="- Phases 2-10 complete.",
-    ponytail="**NEVER LAZY HERE.** Security boundary. Every checklist item from §11 of the original plan, fully implemented.",
+    focus="**NEVER LAZY HERE.** Security boundary. Every checklist item from §11 of the original plan, fully implemented.",
     steps=[
         step("S-11.1", "Masking util. `backend/app/core/masking.py`: `mask_pan(pan) -> str` (ABCDE****F format), `mask_account(acc) -> str` (XXXX1234 — last 4), `mask_email(email) -> str` (f***@gmail.com), `mask_phone(phone) -> str` (+91 *****12345). Each function: if input is None or too short, return empty string. Don't raise.", "Unit tests: `mask_pan('ABCDE1234F')` → 'ABCDE****F'. `mask_email('john@gmail.com')` → 'j***@gmail.com'."),
         step("S-11.2", "Apply masking in API responses. Audit every schema in `app/schemas/`. Any field that contains PAN, account number, phone, or full email must be masked in the `*Out` schema. Use Pydantic field validators. The DB stores the raw value; the API returns masked.", "Grep `pan` in `app/schemas/` → every occurrence is masked. Calling `/users/me` returns masked email."),
@@ -609,7 +609,7 @@ phase_file(
         step("S-11.7", "Export summary. `GET /users/me/export`. Returns a JSON file with all the user's data (profile, consents, documents metadata — not file contents, extracted fields, tax estimations, finance scores, goals, audit logs). The user can download this for their records. Format: a single JSON file (Rung 1: skip ZIP).", "Downloading returns a JSON file with all the user's data."),
         step("S-11.8", "Frontend: settings page. Route `/settings`. Sections: (1) Profile (read-only name + masked email), (2) Consent History (table from `/consent/history`), (3) Data Controls — buttons: 'Export my data', 'Delete all documents' (with confirm dialog), 'Delete my account' (with double confirm: type 'DELETE' to confirm), (4) Audit Log (table from `/audit-log`, paginated).", "Page loads with all 4 sections. Delete buttons have confirmation dialogs. Account deletion requires typing 'DELETE'."),
         step("S-11.9", "Security unit tests. `backend/tests/test_security.py`: (a) user A cannot GET user B's document (403), (b) user A cannot DELETE user B's document (403), (c) user A cannot download user B's report (403), (d) masking functions produce expected output, (e) audit log entry written for every state-changing action, (f) deleted document's file is gone from disk, (g) JWT with invalid signature rejected, (h) expired JWT rejected.", "All tests pass. ≥15 test cases."),
-        step("S-11.10", "Security review checklist. Run through the §11 checklist from the original plan. Document any deviations in `docs/security-review.md`. Mark deviations with `ponytail:` comments explaining the ceiling and upgrade path.", "`docs/security-review.md` exists, every checklist item marked ✅ or ⚠️ (with ponytail: comment)."),
+        step("S-11.10", "Security review checklist. Run through the §11 checklist from the original plan. Document any deviations in `docs/security-review.md`. Mark deviations with `TODO:` comments explaining the ceiling and upgrade path.", "`docs/security-review.md` exists, every checklist item marked ✅ or ⚠️ (with TODO: comment)."),
         step("S-11.11", "Commit + tag. `git add -A && git commit -m 'phase-11: privacy + security (masking, audit log, deletion, settings UI)' && git tag phase-11-complete`.", "`git tag` lists `phase-11-complete`."),
     ],
     exit_criteria="""- [ ] Masking applied to every sensitive field in every API response
@@ -636,7 +636,7 @@ phase_file(
     "phase-12-frontend.md",
     goal="Take the working-but-ugly frontend and make it production-quality: dashboard, navigation, states (loading/empty/error/success), responsive, accessible, performant.",
     prereqs="- All feature phases (2-11) complete.",
-    ponytail="**Rung 4 — native platform features.** CSS transitions over animation libs. `<dialog>` over modal libs. Native form validation as a first line.",
+    focus="**Rung 4 — native platform features.** CSS transitions over animation libs. `<dialog>` over modal libs. Native form validation as a first line.",
     steps=[
         step("S-12.1", "Dashboard page. Route `/dashboard`. 6 cards from §12 of plan: Tax Readiness Score, Financial Health Score, Monthly Income, Monthly Expenses, Savings Rate, Missing Documents. Each card: title, big number, 1-line subtitle, link to detail page. Top: welcome message + last sync time.", "Page loads in <2s. All 6 cards populate from `/tax/summary` + `/finance/summary`."),
         step("S-12.2", "Navigation. Sidebar (desktop) + bottom nav (mobile). Items: Dashboard, Documents, Tax, Finance, Goals, Assistant, Reports, Settings. Active state highlight. Collapse to hamburger on mobile.", "Sidebar works on desktop. Mobile shows bottom nav. Active page highlighted."),
@@ -654,7 +654,7 @@ phase_file(
         step("S-12.14", "Date formatting. Use `Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })`. One util in `lib/format.ts`.", "All dates render consistently: '15 Jan 2025'."),
         step("S-12.15", "Landing page. Route `/`. Hero section: headline + subhead + 'Get started' CTA + 'How it works' 3-step. Don't over-design — this is not the focus of the FYP. Use shadcn defaults.", "Visiting `/` shows the landing page. CTA navigates to `/login`."),
         step("S-12.16", "404 page. Route `*`. Simple: 'Page not found' + link to dashboard.", "Visiting `/nonexistent` shows the 404 page."),
-        step("S-12.17", "Ponytail review. Run `/ponytail-review` on the diff. Apply any high-priority findings (delete unused components, replace duplicated logic).", "`/ponytail-review` returns 'Lean already. Ship.' or all findings addressed."),
+        step("S-12.17", "Code review. Review the diff across the phase and apply any high-priority findings (delete unused components, replace duplicated logic).", "Diff review returns clean with all findings addressed."),
         step("S-12.18", "Commit + tag. `git add -A && git commit -m 'phase-12: frontend polish (dashboard, nav, states, responsive, a11y, perf)' && git tag phase-12-complete`.", "`git tag` lists `phase-12-complete`."),
     ],
     exit_criteria="""- [ ] Dashboard with 6 cards
@@ -683,7 +683,7 @@ phase_file(
     "phase-13-backend.md",
     goal="Move business logic to services, DB logic to repositories, thin out route handlers, clean up Swagger docs, remove unused endpoints.",
     prereqs="- All feature phases (2-11) complete.",
-    ponytail="**Rung 2 — reuse what's already there.** This phase is consolidation, not new code. Most of the work is moving code, not writing it.",
+    focus="**Rung 2 — reuse what's already there.** This phase is consolidation, not new code. Most of the work is moving code, not writing it.",
     steps=[
         step("S-13.1", "Audit current structure. `find backend/app -name '*.py' | xargs wc -l | sort -n`. Identify any file >300 lines — it's doing too much. Identify any router file with business logic (DB queries, calculations) inline.", "List of files >300 lines + routers with inline logic."),
         step("S-13.2", "Move business logic to services. Every router should only: parse request, call service, return response. If a router has a SQL query, a calculation, or a complex branch → move it to `app/services/{domain}/`. Example: tax calculation logic in `routers/tax.py` → already in `services/tax/`. Verify.", "Grep `select(` in `app/routers/` → 0 matches. All queries in services/repositories."),
@@ -695,7 +695,7 @@ phase_file(
         step("S-13.8", "CORS. Review `app/main.py` CORS config. In dev: allow `localhost:3000`. In prod: allow only the deployed domain. Set via env var `CORS_ORIGINS`.", "Dev frontend can call dev backend. curl from random origin → blocked."),
         step("S-13.9", "Request logging. Add `middleware` that logs every request: method, path, status, duration. Use `logging` stdlib. Skip logging request bodies (privacy).", "Logs show every request: `GET /tax/summary 200 45ms`."),
         step("S-13.10", "Health check. `/health` should verify DB connectivity (run `SELECT 1`). Return 200 if ok, 503 if DB down. Useful for Docker healthcheck.", "`docker-compose ps` shows backend as 'healthy'."),
-        step("S-13.11", "Ponytail audit. Run `/ponytail-audit`. Apply high-priority findings.", "`/ponytail-audit` returns lean or all high-priority findings addressed."),
+        step("S-13.11", "Architecture audit. Review module boundaries and apply high-priority findings.", "Audit returns clean with all high-priority findings addressed."),
         step("S-13.12", "Commit + tag. `git add -A && git commit -m 'phase-13: backend hardening (services, swagger, error handling, health check)' && git tag phase-13-complete`.", "`git tag` lists `phase-13-complete`."),
     ],
     exit_criteria="""- [ ] No business logic in route handlers
@@ -706,12 +706,12 @@ phase_file(
 - [ ] CORS configured
 - [ ] Request logging
 - [ ] Health check verifies DB
-- [ ] `/ponytail-audit` returns lean or all findings addressed
+- [ ] Architecture audit returns clean or all findings addressed
 - [ ] Committed + tagged""",
     pitfalls="""- **Adding a repository layer when services are simple**. Rung 1: YAGNI. Only add it if it reduces duplication.
 - **Logging request bodies**. Privacy violation. Log method + path + status + duration, nothing else.
 - **CORS allow `*` in production**. Security hole. Lock it down.
-- **Skipping the audit**. `/ponytail-audit` will find bloat you missed. Run it.""",
+- **Skipping the audit**. A structured audit will find bloat you missed. Run it.""",
 )
 
 # ============================================================================
@@ -720,12 +720,12 @@ phase_file(
     "phase-14-quality-optimization.md",
     goal="Pay down debt. Remove dead code. Optimize queries. Hit the §14 checklist from the original plan.",
     prereqs="- Phases 12 + 13 complete.",
-    ponytail="**This IS the ponytail phase.** Run `/ponytail-audit`, `/ponytail-debt`, and `/ponytail-review` on the full repo. Apply every high-priority finding.",
+    focus="**This IS the quality & debt-paydown phase.** Run static analysis, debt review, and diff review on the full repo. Apply every high-priority finding.",
     steps=[
-        step("S-14.1", "Run `/ponytail-audit` repo-wide. Save output to `docs/audit-results.md`. Review every finding.", "`docs/audit-results.md` exists with the audit output."),
-        step("S-14.2", "Apply audit findings. For each finding: delete the dead code, replace stdlib, shrink. Commit after each batch of related fixes.", "After applying, `/ponytail-audit` returns 'Lean already. Ship.' or only low-priority findings remain."),
-        step("S-14.3", "Run `/ponytail-debt`. Save to `docs/ponytail-debt-ledger.md`. Review every `ponytail:` comment. For each: decide if it's still needed (keep), can be paid down now (fix), or has no upgrade path (add one or remove the shortcut).", "`docs/ponytail-debt-ledger.md` exists. Every entry has an upgrade path or is marked 'intentional, will not upgrade'."),
-        step("S-14.4", "Pay down high-priority debt. Any `ponytail:` comment that names a security, correctness, or performance ceiling → pay it down now. Examples: 'in-memory cache' → if multi-worker is planned, switch to Redis. 'keyword classifier' → if accuracy <80% on real data, add ML.", "All high-priority debt either paid down or documented as 'acceptable for FYP scope'."),
+        step("S-14.1", "Run static analysis audit repo-wide. Save output to `docs/audit-results.md`. Review every finding.", "`docs/audit-results.md` exists with the audit output."),
+        step("S-14.2", "Apply audit findings. For each finding: delete the dead code, replace with stdlib, shrink. Commit after each batch of related fixes.", "After applying, static analysis returns clean or only low-priority findings remain."),
+        step("S-14.3", "Compile tech debt ledger. Save to `docs/tech-debt-ledger.md`. Review every `TODO:` comment. For each: decide if it's still needed (keep), can be paid down now (fix), or has no upgrade path (add one or remove the shortcut).", "`docs/tech-debt-ledger.md` exists. Every entry has an upgrade path or is marked 'intentional, will not upgrade'."),
+        step("S-14.4", "Pay down high-priority debt. Any `TODO:` comment that names a security, correctness, or performance ceiling → pay it down now. Examples: 'in-memory cache' → if multi-worker is planned, switch to Redis. 'keyword classifier' → if accuracy <80% on real data, add ML.", "All high-priority debt either paid down or documented as 'acceptable for FYP scope'."),
         step("S-14.5", "Remove unused imports. Backend: `ruff check --select F401 app/ --fix`. Frontend: `eslint --fix 'src/**/*.{ts,tsx}'`.", "`ruff check` and `eslint` return 0 issues."),
         step("S-14.6", "Remove unused dependencies. Backend: `pip install pipdeptree && pipdeptree`. Identify any package not in `requirements.txt` that's actually used. Frontend: `pnpm why <package>` for each — if nothing depends on it, remove.", "`requirements.txt` and `package.json` are lean."),
         step("S-14.7", "Remove dead code. `vulture backend/app/` (Python dead code finder). Manually review frontend for unused exports.", "`vulture` returns 0 or only intentionally-unused (e.g. `__init__.py` exports)."),
@@ -734,10 +734,10 @@ phase_file(
         step("S-14.10", "Performance test. With seed data loaded: dashboard load <2s, tax summary <1.5s, finance summary <1.5s, report generation <5s. Use `time curl ...`.", "All endpoints meet targets. Document in `docs/performance.md`."),
         step("S-14.11", "Final dead-code removal pass. Review `frontend/src/components/` — any component not imported anywhere → delete. Review `backend/app/services/` — any function not called → delete.", "Grep every component name and every function name. All have at least one caller."),
         step("S-14.12", "Cleanup checklist. Run through §14 'No-dead-code checklist' from original plan. Tick every item.", "`docs/cleanup-checklist.md` exists with every item ticked."),
-        step("S-14.13", "Commit + tag. `git add -A && git commit -m 'phase-14: code quality + optimization (ponytail audit, debt paid, N+1 fixed, dead code removed)' && git tag phase-14-complete`.", "`git tag` lists `phase-14-complete`."),
+        step("S-14.13", "Commit + tag. `git add -A && git commit -m 'phase-14: code quality + optimization (audit, debt paid, N+1 fixed, dead code removed)' && git tag phase-14-complete`.", "`git tag` lists `phase-14-complete`."),
     ],
-    exit_criteria="""- [ ] `/ponytail-audit` returns lean
-- [ ] `/ponytail-debt` ledger reviewed, high-priority paid down
+    exit_criteria="""- [ ] Static analysis audit returns clean
+- [ ] Tech debt ledger reviewed, high-priority paid down
 - [ ] No unused imports
 - [ ] No unused dependencies
 - [ ] No dead code (vulture clean)
@@ -746,7 +746,7 @@ phase_file(
 - [ ] Performance targets met
 - [ ] Cleanup checklist complete
 - [ ] Committed + tagged""",
-    pitfalls="""- **Skipping the ponytail commands**. They exist for this phase. Use them.
+    pitfalls="""- **Skipping the audit checks**. They exist for this phase. Run them.
 - **'I'll fix it later'**. Phase 14 IS later. Fix it now.
 - **Removing tests as 'dead code'**. Tests are not dead code. Vulture may flag test fixtures — leave them.
 - **Not measuring performance**. 'Feels fast' is not a metric. Time it.
@@ -759,7 +759,7 @@ phase_file(
     "phase-15-testing.md",
     goal="Comprehensive test coverage. Unit + integration + security + performance. Test report document for academic submission.",
     prereqs="- Phase 14 complete (code is clean enough to test).",
-    ponytail="**Rung 7 — minimum tests that catch real bugs.** Don't write 500 tests for 50 functions. Write the tests that catch the bugs that would actually ship.",
+    focus="**Rung 7 — minimum tests that catch real bugs.** Don't write 500 tests for 50 functions. Write the tests that catch the bugs that would actually ship.",
     steps=[
         step("S-15.1", "Coverage baseline. `pip install pytest pytest-asyncio pytest-cov httpx`. Run `pytest --cov=app --cov-report=html`. Note current coverage.", "`htmlcov/index.html` opens. Coverage % recorded in `docs/test-coverage-baseline.md`."),
         step("S-15.2", "Tax engine unit tests. `tests/test_tax_unit.py`: parametrized slab tests (≥20 cases), deduction caps, HRA exemption, regime comparison, score calculation, missing docs, mismatches. Target coverage of `services/tax/` ≥ 95%.", "Coverage of `services/tax/` ≥ 95%."),
@@ -773,7 +773,7 @@ phase_file(
         step("S-15.10", "Security tests. `tests/test_security.py` (already from Phase 11, verify it's comprehensive). Add: SQL injection attempt on login, XSS attempt in document name, file upload with .pdf extension but .exe content.", "All security tests pass. Injection attempts rejected."),
         step("S-15.11", "Performance tests. `tests/test_performance.py` (or just a script): time 100 dashboard loads, 100 tax summary calls, 10 report generations. Assert p95 < target.", "Performance numbers in `docs/performance.md`."),
         step("S-15.12", "UI smoke tests (optional). `frontend/tests/smoke.spec.ts` using Playwright: visit every page, assert no console errors, assert no 404 API calls. Rung 1: skip if time short.", "If implemented, all smoke tests pass."),
-        step("S-15.13", "Test report document. Use the `docx` skill to generate `Test_Report.docx` in `download/`. Sections: Test plan, Test cases (table: ID / Description / Steps / Expected / Actual / Status), Coverage report, Performance report, Known issues, Sign-off.", "`/home/z/my-project/download/Test_Report.docx` exists. Looks professional."),
+        step("S-15.13", "Test report document. Generate `Test_Report.docx` in `download/`. Sections: Test plan, Test cases (table: ID / Description / Steps / Expected / Actual / Status), Coverage report, Performance report, Known issues, Sign-off.", "`download/Test_Report.docx` exists. Looks professional."),
         step("S-15.14", "Bug fix log. As you test, you'll find bugs. Fix them. Log each: bug description / root cause / fix / commit hash. Save to `docs/bug-fix-log.md`.", "`docs/bug-fix-log.md` exists with all bugs found + fixed."),
         step("S-15.15", "Final coverage check. `pytest --cov=app --cov-report=html`. Target: overall ≥85%.", "Coverage ≥85%."),
         step("S-15.16", "Commit + tag. `git add -A && git commit -m 'phase-15: testing (unit + integration + security + performance + report)' && git tag phase-15-complete`.", "`git tag` lists `phase-15-complete`."),
@@ -799,16 +799,16 @@ phase_file(
     "phase-16-demo.md",
     goal="Demo-ready: script, fixtures, PPT, video, polished README. The original plan §16 demo flow must work flawlessly.",
     prereqs="- Phase 15 complete.",
-    ponytail="**Rung 1 — skip what doesn't demo well.** Don't show the audit log page. Don't show settings. Show the user journey: upload → verify → tax → finance → goal → assistant → report.",
+    focus="**Rung 1 — skip what doesn't demo well.** Don't show the audit log page. Don't show settings. Show the user journey: upload → verify → tax → finance → goal → assistant → report.",
     steps=[
         step("S-16.1", "Demo data fixtures. Create a deterministic seed: `scripts/seed_demo.py`. Creates 1 demo user (email: demo@finsight.ai, password: demo1234). Pre-loads: 1 salary slip, 1 Form 16, 1 bank statement, 1 insurance receipt, 1 rent receipt (all verified). Pre-computes tax + finance scores. Pre-creates 1 goal. Pre-generates 1 tax summary report. Idempotent.", "Running `python scripts/seed_demo.py` produces a fully-loaded demo account. Login works."),
         step("S-16.2", "Demo script. `docs/demo-script.md`. Step-by-step with screenshots placeholders: (1) open landing page, (2) click 'Get started', (3) login as demo user, (4) consent screen (already accepted, but show the page), (5) dashboard — explain each card, (6) documents page — show verified documents, (7) tax readiness page — explain score, regime comparison, missing docs, (8) financial health page — explain score, charts, suggestions, (9) create a goal — show projection, (10) ask assistant 'Why is my tax score low?' — show grounded answer, (11) reports page — download CA-ready report, (12) settings — show consent history, data controls. Estimated time: 8 minutes.", "`docs/demo-script.md` exists with 12 steps, each with what to say + what to click."),
-        step("S-16.3", "PPT. Use the `pptx` skill (or `ppt-expert` agent). ~12 slides: (1) Title, (2) Problem statement, (3) Solution overview, (4) Architecture diagram, (5) Tech stack, (6) Document intelligence demo (screenshots), (7) Tax readiness demo, (8) Financial health demo, (9) Goal simulator demo, (10) AI assistant demo, (11) Privacy + security, (12) Future work + Q&A. Save to `download/FinSight_AI_Demo.pptx`.", "`/home/z/my-project/download/FinSight_AI_Demo.pptx` exists. 12 slides, professional design."),
+        step("S-16.3", "PPT. Create a ~12-slide presentation covering: (1) Title, (2) Problem statement, (3) Solution overview, (4) Architecture diagram, (5) Tech stack, (6) Document intelligence demo (screenshots), (7) Tax readiness demo, (8) Financial health demo, (9) Goal simulator demo, (10) AI assistant demo, (11) Privacy + security, (12) Future work + Q&A. Save to `download/FinSight_AI_Demo.pptx`.", "`download/FinSight_AI_Demo.pptx` exists. 12 slides, professional design."),
         step("S-16.4", "Architecture diagram. Use the `charts` skill to produce a clean architecture diagram (Mermaid → PNG). Shows: User → Frontend → API → {Auth, Documents, Extraction, Tax, Finance, Goals, Assistant, Reports} → PostgreSQL. Save to `docs/architecture/system-architecture.png`.", "PNG exists, readable, used in PPT slide 4."),
         step("S-16.5", "Demo video. Screen-record the demo script flow. ~8-10 minutes. Use OBS or QuickTime. Save to `download/FinSight_AI_Demo.mp4`. If file too large, upload to Google Drive and link in README.", "Video exists. Plays back smoothly."),
         step("S-16.6", "Final README polish. Sections: title + tagline, screenshots (4-6), features list, architecture diagram, tech stack table, setup (`docker-compose up`), demo credentials, links to docs (SRS, ER diagram, test report, PPT, video), license. The README should make a stranger want to try the app.", "README renders beautifully on GitHub. All links work."),
         step("S-16.7", "Academic deliverables check. Verify all §19 deliverables exist: project report (docx), SRS (docx), architecture diagram, ER diagram, test report, implementation screenshots, PPT, demo video.", "Checklist in `docs/deliverables-checklist.md` — every item ✅."),
-        step("S-16.8", "Final ponytail audit. Run `/ponytail-audit` one last time. Should return 'Lean already. Ship.'", "Audit returns lean."),
+        step("S-16.8", "Final code audit. Run a final static analysis and dead-code pass.", "Audit returns clean."),
         step("S-16.9", "Final commit + tag. `git add -A && git commit -m 'phase-16: demo ready (script, fixtures, PPT, video, README)' && git tag phase-16-complete && git tag v1.0.0`.", "`git tag` lists `phase-16-complete` and `v1.0.0`."),
         step("S-16.10", "Dry run. Run through the demo script end-to-end. Time it. Fix any glitches. Repeat until flawless.", "Demo runs in ≤10 minutes with no errors."),
     ],
@@ -819,7 +819,7 @@ phase_file(
 - [ ] Demo video
 - [ ] Polished README
 - [ ] All academic deliverables in place
-- [ ] Final ponytail audit clean
+- [ ] Final code audit clean
 - [ ] v1.0.0 tagged
 - [ ] Dry run flawless""",
     pitfalls="""- **Demoing with real data**. Use the demo seed. Real data has gaps and looks unfinished.

@@ -3,6 +3,7 @@
 > **Privacy-First AI-Powered Wealth Intelligence & Indian Tax Readiness Platform**  
 > Enterprise dashboard featuring document intelligence, dual-regime tax optimization, reducing-balance liability amortization, portfolio analytics, and CA-ready compliance reporting.
 
+[![CI/CD](https://github.com/VampFay/artha/actions/workflows/ci.yml/badge.svg)](https://github.com/VampFay/artha/actions/workflows/ci.yml)
 [![Next.js](https://img.shields.io/badge/Next.js-16.1.1-black?logo=next.js)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue?logo=typescript)](https://www.typescriptlang.org)
 [![Prisma](https://img.shields.io/badge/Prisma-6.x-teal?logo=prisma)](https://www.prisma.io)
@@ -49,23 +50,27 @@ bun run sys:status
 - SQLite (local development) or PostgreSQL (production)
 
 ```bash
-# 1. Install dependencies
+# 1. Clone the repository
+git clone https://github.com/VampFay/artha.git
+cd artha
+
+# 2. Install dependencies
 bun install
 
-# 2. Configure environment
+# 3. Configure environment
 cp .env.example .env.local
 # (system.sh can also generate secure 256-bit cryptographic keys automatically)
 
-# 3. Synchronize database schema
+# 4. Synchronize database schema
 bun run db:push
 
-# 4. Seed initial demonstration data
+# 5. Seed initial demonstration data
 bun run scripts/seed-accounts.ts
 
-# 5. Run test suite (401 tests across 13 test suites)
+# 6. Run test suite (401 tests across 13 test suites)
 bun test
 
-# 6. Launch development server
+# 7. Launch development server
 bun run dev
 ```
 
@@ -180,7 +185,7 @@ bun run scripts/irl-agent-and-human-test.ts
 ## 📁 Repository Structure
 
 ```
-artha-ai/
+artha/
 ├── src/
 │   ├── app/                   # Next.js App Router (Layouts, Pages, 25+ API routes)
 │   ├── components/            # UI Components, AppShell, Navigation, Charts
@@ -194,15 +199,27 @@ artha-ai/
 │   │   ├── rag/               # Vector embeddings & document chunking
 │   │   └── security/          # Field encryption, rate-limiting, audit chains
 │   └── views/                 # 14 Modular SPA Views (Tax, Goals, Portfolio, etc.)
+├── docs/                      # Architecture, scaling, and API documentation
 ├── prisma/
 │   └── schema.prisma          # Relational database schema with 18 models
 ├── scripts/
 │   ├── irl-agent-and-human-test.ts # End-to-end multi-role verification
 │   ├── seed-accounts.ts       # Database population for testing
 │   └── start-worker.js        # BullMQ background job processor
+├── SECURITY.md                # Security controls and vulnerability disclosure policy
 ├── system.sh                  # One-file system boot up & clean-kill manager
 └── Dockerfile                 # Multi-stage production container definition
 ```
+
+---
+
+## 📚 Documentation
+
+- **[Security Policy](SECURITY.md)** — Coordinated vulnerability reporting via [GitHub Security Advisories](https://github.com/VampFay/artha/security/advisories/new) and implemented security controls
+- **[Bank-Grade Implementation Summary](docs/BANK_GRADE_IMPLEMENTATION_SUMMARY.md)** — Enterprise security, compliance, SSO/RBAC, KMS, and infrastructure overview
+- **[Production Scaling Plan](docs/PRODUCTION_SCALING_PLAN.md)** — PostgreSQL, S3/R2, Redis, BullMQ, Docker, CI/CD, and observability roadmap
+- **[Enterprise API Reference](docs/API_REFERENCE.md)** — `/api/v1/*`, SAML/OIDC SSO, and SCIM 2.0 endpoint specifications
+- **Repository:** [https://github.com/VampFay/artha](https://github.com/VampFay/artha)
 
 ---
 
