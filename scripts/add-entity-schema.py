@@ -199,6 +199,7 @@ def update_schema(schema_path: Path) -> bool:
 
 if __name__ == "__main__":
     print("Adding Entity models to schemas...")
-    update_schema(Path("/home/z/my-project/prisma/schema.prisma"))
-    update_schema(Path("/home/z/my-project/prisma/schema.postgres.prisma"))
+    schema_dir = Path(__file__).resolve().parent.parent / "prisma"
+    update_schema(schema_dir / "schema.prisma")
+    update_schema(schema_dir / "schema.postgres.prisma")
     print("Done.")

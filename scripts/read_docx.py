@@ -1,7 +1,12 @@
+import os
 import sys
+from pathlib import Path
 from docx import Document
 
-path = "/home/z/my-project/upload/FinSight AI Implementation Plan.docx"
+path = os.environ.get(
+    "INPUT_DOCX",
+    str(Path(__file__).resolve().parent.parent / "upload" / "FinSight AI Implementation Plan.docx"),
+)
 doc = Document(path)
 
 print("=" * 80)

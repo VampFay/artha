@@ -1,5 +1,5 @@
 // Seed demo data: creates a demo user + income + expenses + goal
-// Run with: bun run /home/z/my-project/scripts/seed-demo.ts
+// Run with: bun run scripts/seed-demo.ts
 import { db } from "../src/lib/db";
 import bcrypt from "bcryptjs";
 

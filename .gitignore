@@ -41,8 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 local-*
-.claude
-.z-ai-config
 *.log
 dev.log
 dev.out.log
@@ -64,9 +62,7 @@ upload/
 download/
 uploaded-ui/
 uploaded-ui-v2/
-.z-ai-config/
 scripts/seed-*.ts
-.zscripts/
 examples/
 mini-services/
 tool-results/
@@ -77,13 +73,7 @@ Caddyfile
 .git.backup-before-rewrite
 .git.backup-before-rewrite2
 
-# AI Agent & IDE Metadata
-AGENTS.md
-CLAUDE.md
-.claude/
-.gemini/
-.cursor/
-.cursorrules
+# IDE / Editor
 .vscode/
 .idea/
 

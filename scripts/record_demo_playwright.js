@@ -1,11 +1,11 @@
 // Full demo recording using Playwright directly.
 // Uses text-based selectors for nav links (more robust than role-based).
 
-const { chromium } = require("/home/z/.npm-global/lib/node_modules/playwright");
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
 const path = require("path");
 const fs = require("fs");
 
-const OUT = "/home/z/my-project/download/FinSight_AI_Demo.webm";
+const OUT = process.env.DEMO_OUT || path.resolve(__dirname, "..", "download", "FinSight_AI_Demo.webm");
 const BASE = "http://127.0.0.1:3000";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
