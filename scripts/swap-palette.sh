@@ -2,7 +2,7 @@
 # Replace all hardcoded forest/gold/moss/clay hex values with new carbon+saffron palette
 # across the entire src/ directory.
 
-cd /home/z/my-project
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Hex replacements (case-insensitive)
 FILES=$(grep -rlE '#0d3b2e|#062418|#031711|#1a5c47|#4a7c59|#6fa37e|#d4a017|#e8c14a|#b88810|#c65d3a|#e08866|#f4d97a' src/ 2>/dev/null)

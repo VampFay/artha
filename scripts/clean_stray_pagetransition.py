@@ -14,7 +14,7 @@ PAGES = [
     "goals/[id]/page.tsx",
 ]
 
-BASE = Path("/home/z/my-project/finsight-ai/frontend/src/app")
+BASE = Path(__file__).resolve().parent.parent / "src" / "app"
 
 for rel in PAGES:
     p = BASE / rel

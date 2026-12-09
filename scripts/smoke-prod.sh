@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Start prod server, run all smoke tests, kill server.
-# Run: bash /home/z/my-project/scripts/smoke-prod.sh
+# Run: bash scripts/smoke-prod.sh
 set -uo pipefail
 
-cd /home/z/my-project
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Clean any stale state
 rm -f /tmp/artha-*.log /tmp/h.json /tmp/r.html

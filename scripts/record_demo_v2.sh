@@ -2,7 +2,8 @@
 # Streamlined demo recording — under 4 minutes, every feature, tight pacing.
 set +e
 
-OUT=/home/z/my-project/download/FinSight_AI_Demo.webm
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT="${DEMO_OUT:-$ROOT_DIR/download/FinSight_AI_Demo.webm}"
 
 # Stop any existing recording
 agent-browser record stop > /dev/null 2>&1

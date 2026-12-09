@@ -4,7 +4,7 @@
 # even after the parent bash exits.
 # To stop: pkill -f "next dev" or kill the wrapper PID.
 
-cd /home/z/my-project
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 pkill -f "next dev" 2>/dev/null
 pkill -f "next-server" 2>/dev/null
 sleep 1

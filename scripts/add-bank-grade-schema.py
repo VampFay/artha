@@ -7,7 +7,7 @@ DataProcessingRecord, DataSubjectRequest, BulkJob, WhiteLabelConfig, etc.
 import re
 from pathlib import Path
 
-SCHEMA_DIR = Path("/home/z/my-project/prisma")
+SCHEMA_DIR = Path(__file__).resolve().parent.parent / "prisma"
 SQLITE_SCHEMA = SCHEMA_DIR / "schema.prisma"
 POSTGRES_SCHEMA = SCHEMA_DIR / "schema.postgres.prisma"
 
