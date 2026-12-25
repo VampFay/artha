@@ -79,14 +79,30 @@ function computeEntryHash(
 }
 
 /**
+ * Recursively sort object keys so nested JSON structures serialize canonically.
+ */
+function canonicalizeValue(value: any): any {
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(canonicalizeValue);
+  }
+  const sorted: Record<string, any> = {};
+  for (const key of Object.keys(value).sort()) {
+    sorted[key] = canonicalizeValue(value[key]);
+  }
+  return sorted;
+}
+
+/**
  * Hash a request body for non-repudiation.
  * Only used for state-changing requests (POST/PUT/DELETE).
  */
 export function hashRequestBody(body: any): string | null {
   if (body === null || body === undefined) return null;
   try {
-    // Stable serialization — sort keys
-    const stable = JSON.stringify(body, Object.keys(body).sort());
+    const stable = JSON.stringify(canonicalizeValue(body));
     return createHash("sha256").update(stable).digest("hex");
   } catch {
     return null;

@@ -18,7 +18,14 @@
  * enables bank-grade key custody (HSM-backed, FIPS 140-2 Level 3).
  */
 
-import { createCipheriv, createDecipheriv, randomBytes, createHash } from "crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+  createHash,
+  createHmac,
+  timingSafeEqual,
+} from "crypto";
 
 export type KmsBackend = "local" | "aws" | "vault" | "hsm";
 
@@ -99,12 +106,13 @@ class LocalKmsProvider implements KmsProvider {
   async sign(keyId: string, data: Buffer) {
     // Local signing = HMAC-SHA256 with master key (NOT HSM-grade, dev only)
     const master = this.masterKeys.get(keyId) || this.masterKeys.get("local-master-v2")!;
-    return createHash("sha256").update(Buffer.concat([master, data])).digest();
+    return createHmac("sha256", master).update(data).digest();
   }
 
   async verify(keyId: string, data: Buffer, signature: Buffer) {
     const expected = await this.sign(keyId, data);
-    return expected.equals(signature);
+    if (expected.length !== signature.length) return false;
+    return timingSafeEqual(expected, signature);
   }
 
   async rotateKey(_oldKeyId: string) {
@@ -264,9 +272,21 @@ class VaultKmsProvider implements KmsProvider {
 
 let _provider: KmsProvider | null = null;
 
+export function resetKmsProviderForTests(): void {
+  _provider = null;
+}
+
 export function getKmsProvider(): KmsProvider {
   if (_provider) return _provider;
-  const backend = (process.env.KMS_BACKEND || "local") as KmsBackend;
+  const rawBackend = process.env.KMS_BACKEND;
+
+  if (!rawBackend && process.env.NODE_ENV === "production") {
+    throw new Error(
+      "KMS_BACKEND must be explicitly configured in production (aws | vault); refusing local fallback"
+    );
+  }
+
+  const backend = (rawBackend || "local") as KmsBackend;
   switch (backend) {
     case "aws":
       _provider = new AwsKmsProvider();
@@ -275,15 +295,19 @@ export function getKmsProvider(): KmsProvider {
       _provider = new VaultKmsProvider();
       break;
     case "hsm":
-      console.warn(
-        "⚠ HSM backend requested but PKCS#11 driver not yet configured — using local fallback. Configure in production."
+      throw new Error(
+        "HSM backend requested but PKCS#11 driver is not configured; refusing insecure local fallback"
       );
-      _provider = new LocalKmsProvider();
-      break;
     case "local":
-    default:
+      if (process.env.NODE_ENV === "production") {
+        throw new Error(
+          "KMS_BACKEND=local is not permitted in production"
+        );
+      }
       _provider = new LocalKmsProvider();
       break;
+    default:
+      throw new Error(`Unsupported KMS_BACKEND: ${backend}`);
   }
   return _provider;
 }

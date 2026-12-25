@@ -12,6 +12,10 @@ const LoginSchema = z.object({ email: z.string().email(), password: z.string().m
 export async function POST(req: NextRequest) {
   return withSpan("api.auth.login", async (span) => {
     try {
+      if (!validateOrigin(req)) {
+        return NextResponse.json({ detail: "Invalid origin." }, { status: 403 });
+      }
+
       const ip = getClientIp(req);
       setSpanAttribute("net.peer.ip", ip);
 
@@ -19,14 +23,15 @@ export async function POST(req: NextRequest) {
       const parsed = LoginSchema.safeParse(body);
       if (!parsed.success) return NextResponse.json({ detail: "Invalid credentials." }, { status: 401 });
 
-      const { email, password } = parsed.data;
-      setSpanAttribute("user.email_hash", email.substring(0, 3));
+      const email = parsed.data.email.trim().toLowerCase();
+      const { password } = parsed.data;
+      setSpanAttribute("user.email_prefix", email.substring(0, 3));
 
       // WP2.3: Pre-bcrypt rate limit — checked BEFORE bcrypt.compare (~250ms CPU)
       const authCheck = await canAttemptAuth(ip, email);
       if (!authCheck.allowed) {
         span.setAttribute("auth.blocked_reason", authCheck.reason || "unknown");
-        logger.warn({ ip, email, reason: authCheck.reason }, "auth attempt blocked pre-bcrypt");
+        logger.warn({ ip, reason: authCheck.reason }, "auth attempt blocked pre-bcrypt");
         return rateLimitResponse(authCheck.reason!, authCheck.retryAfter!);
       }
 

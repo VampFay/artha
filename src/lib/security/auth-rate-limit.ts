@@ -13,6 +13,7 @@
  *   3. IP ban trigger: 20 failed auth attempts in 15 min → ban IP 1 hour
  *   4. Account lockout: 5 failed attempts in 15 min → lock account 15 min
  */
+import { createHash } from "crypto";
 import { getRedis } from "@/lib/redis";
 import { logger } from "@/lib/logger";
 
@@ -35,13 +36,9 @@ const idFailKey = (email: string) => `auth:fail:id:${cryptoHash(email)}`;
 const ipBanKey = (ip: string) => `auth:ban:ip:${ip}`;
 const acctLockKey = (userId: string) => `auth:lock:acct:${userId}`;
 
-// Hash email/IP for storage (don't store raw PII in Redis keys)
+// Hash email for storage & safe logging (don't store or log raw PII)
 function cryptoHash(s: string): string {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) {
-    h = (h * 31 + s.charCodeAt(i)) | 0;
-  }
-  return Math.abs(h).toString(36);
+  return createHash("sha256").update(s.trim().toLowerCase()).digest("hex");
 }
 
 // In-memory fallback for dev (no Redis)
@@ -92,10 +89,11 @@ export async function canAttemptAuth(ip: string, email: string): Promise<{
   }
 
   // 3. Check identity rate limit
-  const idKey = `auth:attempt:id:${cryptoHash(email)}`;
+  const idHash = cryptoHash(email);
+  const idKey = `auth:attempt:id:${idHash}`;
   const idCount = await redisIncr(idKey, IDENTITY_WINDOW_SEC);
   if (idCount > IDENTITY_MAX_PER_WINDOW) {
-    logger.warn({ email, count: idCount }, "identity rate-limited pre-bcrypt");
+    logger.warn({ emailHash: idHash.slice(0, 12), count: idCount }, "identity rate-limited pre-bcrypt");
     return { allowed: false, reason: "identity_rate_limited", retryAfter: IDENTITY_WINDOW_SEC };
   }
 
@@ -129,7 +127,10 @@ export async function recordAuthFailure(ip: string, email: string, userId?: stri
     await lockAccount(userId);
     result.accountLocked = true;
     result.lockedUntil = new Date(Date.now() + ACCT_LOCK_DURATION_SEC * 1000);
-    logger.error({ userId, email, failCount: idFailCount }, "ACCOUNT LOCKED — too many failed auth attempts");
+    logger.error(
+      { userId, emailHash: cryptoHash(email).slice(0, 12), failCount: idFailCount },
+      "ACCOUNT LOCKED — too many failed auth attempts"
+    );
   }
 
   return result;

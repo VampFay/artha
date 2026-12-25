@@ -86,11 +86,12 @@ export async function GET(req: NextRequest) {
       where: { tenantId_name: { tenantId: tenant.id, name: "viewer" } },
     });
 
-    // JIT-provision
+    // JIT-provision (pass verified ID token payload so email/sub claims are cross-checked)
     const { userId, isNew } = await provisionOidcUser(
       tenant.id,
       userinfo,
-      viewerRole?.id
+      viewerRole?.id,
+      payload
     );
 
     // Issue session
