@@ -1,16 +1,15 @@
 # ============================================
 # Artha AI — Bun-optimized Multi-stage Dockerfile
-# WP3.2 — leverages Bun runtime for fast startup + small image
-#
-# Target: <150MB final image (Bun standalone is ~50MB vs Node's ~150MB)
 # ============================================
 
 # Stage 1: Builder — install deps + build
-FROM oven/bun:1.3.14-alpine AS builder
+FROM oven/bun:1.4-slim AS builder
 WORKDIR /app
 
 # Install build-time deps
-RUN apk add --no-cache python3 make g++ libc6-compat openssl
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 make g++ openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 # Cache: install deps first
 COPY package.json bun.lock* ./
@@ -19,27 +18,28 @@ RUN bun install --frozen-lockfile
 # Copy source (use .dockerignore to skip node_modules, .next, etc.)
 COPY . .
 
-# Build environment variables
+# Non-sensitive build environment variables
 ENV DATABASE_URL="postgresql://artha:artha@localhost:5432/artha_test"
 ENV DIRECT_URL="postgresql://artha:artha@localhost:5432/artha_test"
-ENV JWT_SECRET="build-secret-32-chars-long-minimum-padding123"
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # Generate Prisma client
 RUN bun run db:generate
 
-# Build Next.js (standalone output)
-RUN bun run build
+# Build Next.js (standalone output) with ephemeral build-only JWT placeholder
+RUN JWT_SECRET="build-secret-32-chars-long-minimum-padding123" bun run build
 
 # Stage 2: Runner — minimal Bun image
-FROM oven/bun:1.3.14-alpine AS runner
+FROM oven/bun:1.4-slim AS runner
 WORKDIR /app
 
 # Install tini for proper signal handling (PID 1) + wget for healthcheck
-RUN apk add --no-cache tini wget openssl
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    tini wget openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
-RUN addgroup -g 1001 -S nodejs && adduser -S artha -u 1001 -G nodejs
+RUN groupadd -g 1001 -r nodejs && useradd -r -u 1001 -g nodejs artha
 
 # Copy standalone build (Next.js traces deps into .next/standalone)
 COPY --from=builder --chown=artha:nodejs /app/.next/standalone ./
@@ -71,5 +71,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
 EXPOSE 3000
 
 # Use tini as PID 1 for graceful shutdown (handles SIGTERM from Docker)
-ENTRYPOINT ["/sbin/tini", "--"]
+ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["bun", "server.js"]
