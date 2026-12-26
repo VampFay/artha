@@ -12,6 +12,8 @@
 import { db } from "../db";
 import { createHmac } from "crypto";
 import { appendAuditEntry } from "./audit-chain";
+import { assertSafeOutboundUrl } from "./url-safety";
+import { decryptField, encryptField, isEncrypted } from "./field-encryption";
 
 export interface WebhookEvent {
   eventType: string;
@@ -134,12 +136,15 @@ async function attemptDelivery(
   eventId: string,
   attempt: number
 ): Promise<{ success: boolean; statusCode?: number; responseMs: number }> {
-  // Compute HMAC signature
-  const secret = await getWebhookSecret(webhook);
-  const signature = createHmac("sha256", secret).update(payload).digest("hex");
-
   const start = Date.now();
   try {
+    // SSRF guard — validate webhook URL before every delivery attempt
+    assertSafeOutboundUrl(webhook.url);
+
+    // Compute HMAC signature
+    const secret = await getWebhookSecret(webhook);
+    const signature = createHmac("sha256", secret).update(payload).digest("hex");
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000); // 10s timeout
 
@@ -154,11 +159,17 @@ async function attemptDelivery(
         "User-Agent": "ArthaAI-Webhook/1.0",
       },
       body: payload,
+      redirect: "manual",
       signal: controller.signal,
     });
 
     clearTimeout(timeout);
     const responseMs = Date.now() - start;
+
+    // Never follow redirects that could bypass SSRF checks
+    if (res.status >= 300 && res.status < 400) {
+      return { success: false, statusCode: res.status, responseMs };
+    }
 
     return {
       success: res.status >= 200 && res.status < 300,
@@ -171,14 +182,31 @@ async function attemptDelivery(
 }
 
 /**
+ * Encrypt a webhook signing secret for at-rest storage in `secretHash`.
+ */
+export async function encryptWebhookSecret(secret: string): Promise<string> {
+  const encrypted = await encryptField(secret);
+  if (!encrypted) throw new Error("Failed to encrypt webhook secret");
+  return encrypted;
+}
+
+/**
  * Get the webhook signing secret (decrypted from DB).
- * Stored as sha256 hash for verification; original secret returned to client on creation only.
  */
 async function getWebhookSecret(webhook: any): Promise<string> {
-  // The secretHash field stores the actual secret (not a hash despite the name)
-  // because we need it to sign outgoing requests.
-  // In production, store it encrypted via KMS.
-  return webhook.secretHash;
+  const stored = webhook.secretHash;
+  if (!stored || typeof stored !== "string") {
+    throw new Error("Webhook signing secret missing");
+  }
+  if (isEncrypted(stored)) {
+    const decrypted = await decryptField(stored);
+    if (!decrypted) throw new Error("Failed to decrypt webhook secret");
+    return decrypted;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Refusing to use unencrypted webhook secret in production");
+  }
+  return stored;
 }
 
 /**

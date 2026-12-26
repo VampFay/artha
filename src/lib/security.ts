@@ -60,6 +60,9 @@ export async function incrWithExpiry(key: string, windowSeconds: number): Promis
       pipeline.incr(key);
       pipeline.expire(key, windowSeconds, "NX"); // Only set expiry if key is new
       const results = await pipeline.exec();
+      if (!results || !results[0] || results[0][0]) {
+        throw results?.[0]?.[0] ?? new Error("Redis pipeline returned empty result");
+      }
       return results[0][1] as number;
     } catch {
       useInMemory = true;
@@ -103,6 +106,7 @@ export function checkRateLimit(key: string, max: number, windowMs: number): bool
   const now = Date.now();
   const entry = RATE_LIMITS.get(key);
   if (!entry || now > entry.resetAt) {
+    if (RATE_LIMITS.size > 1000) cleanupExpired();
     RATE_LIMITS.set(key, { count: 1, resetAt: now + windowMs });
     return true;
   }

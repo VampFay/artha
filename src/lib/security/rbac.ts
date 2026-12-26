@@ -205,7 +205,10 @@ export async function loadUserPermissions(
 export function hasPermission(ctx: AuthContext, resource: Resource, action: Action): boolean {
   if (ctx.isPlatformAdmin) return true;
   if (!ctx.permissions) return false;
-  return ctx.permissions.has(permKey(resource, action));
+  if (ctx.permissions.has(permKey(resource, action))) return true;
+  // `resource:admin` implies read/write/delete/export on that resource
+  if (action !== "admin" && ctx.permissions.has(permKey(resource, "admin"))) return true;
+  return false;
 }
 
 /**

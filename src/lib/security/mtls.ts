@@ -45,14 +45,15 @@ export function verifyMtls(req: NextRequest): { valid: boolean; error?: string }
   try {
     const cert = new X509Certificate(Buffer.from(clientCertPem, "base64"));
 
-    // Verify cert is signed by our CA
+    // Verify cert is signed by our trusted CA (fail closed if CA missing/unreadable)
     const caCert = getCaCert();
-    if (caCert) {
-      const ca = new X509Certificate(caCert);
-      const verified = cert.verify(ca.publicKey);
-      if (!verified) {
-        return { valid: false, error: "Client cert not signed by trusted CA" };
-      }
+    if (!caCert) {
+      return { valid: false, error: "Trusted CA certificate not configured or unreadable" };
+    }
+    const ca = new X509Certificate(caCert);
+    const verified = cert.verify(ca.publicKey);
+    if (!verified) {
+      return { valid: false, error: "Client cert not signed by trusted CA" };
     }
 
     // Verify cert is not expired (X509Certificate uses validFrom/validTo)
@@ -79,20 +80,17 @@ export function verifyMtls(req: NextRequest): { valid: boolean; error?: string }
 }
 
 /**
- * Middleware function — wraps API handlers to enforce mTLS for internal calls.
+ * Middleware function — wraps API handlers to enforce mTLS unconditionally
+ * whenever MTLS_ENABLED is true (never trusts client-supplied bypass headers).
  */
 export function withMtls(handler: (req: NextRequest) => Promise<NextResponse>) {
   return async (req: NextRequest): Promise<NextResponse> => {
-    // Only enforce for internal endpoints (marked via header)
-    const isInternal = req.headers.get("x-internal") === "true";
-    if (isInternal) {
-      const mtlsResult = verifyMtls(req);
-      if (!mtlsResult.valid) {
-        return NextResponse.json(
-          { error: { code: "mtls_failed", message: mtlsResult.error } },
-          { status: 403 }
-        );
-      }
+    const mtlsResult = verifyMtls(req);
+    if (!mtlsResult.valid) {
+      return NextResponse.json(
+        { error: { code: "mtls_failed", message: mtlsResult.error } },
+        { status: 403 }
+      );
     }
     return handler(req);
   };

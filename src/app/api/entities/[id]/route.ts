@@ -11,6 +11,32 @@ import { getEntityForUser } from "../_helpers";
 import { ENTITY_TYPES, type EntityType } from "@/lib/entity/types";
 import { appendAuditEntry } from "@/lib/security/audit-chain";
 
+const SENSITIVE_AUDIT_FIELDS = new Set(["pan", "gstin", "cin", "tan"]);
+const READ_ONLY_ROLES = new Set(["viewer", "auditor"]);
+
+async function ensureCanMutateEntity(ctx: { userId: string; isPlatformAdmin?: boolean; roleName?: string | null }, entityId: string): Promise<boolean> {
+  if (ctx.isPlatformAdmin) return true;
+  const member = await db.entityTeamMember.findFirst({
+    where: { entityId, userId: ctx.userId, isActive: true },
+    select: { role: true },
+  });
+  if (member) {
+    return !READ_ONLY_ROLES.has(member.role);
+  }
+  if (ctx.roleName && READ_ONLY_ROLES.has(ctx.roleName)) {
+    return false;
+  }
+  return Boolean(ctx.roleName && ctx.roleName !== "viewer" && ctx.roleName !== "auditor");
+}
+
+function redactAuditDetails(update: Record<string, any>): Record<string, any> {
+  const safe: Record<string, any> = {};
+  for (const [key, value] of Object.entries(update)) {
+    safe[key] = SENSITIVE_AUDIT_FIELDS.has(key) && value != null ? "[REDACTED]" : value;
+  }
+  return safe;
+}
+
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
@@ -110,6 +136,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const { ctx, entity } = await getEntityForUser(req, id);
     if (!entity) return errorResponse({ message: "Entity not found", statusCode: 404 });
 
+    const canMutate = await ensureCanMutateEntity(ctx, entity.id);
+    if (!canMutate) {
+      return errorResponse({ message: "Insufficient role to update entity", statusCode: 403, code: "FORBIDDEN" });
+    }
+
     const body = await req.json();
     const allowed = [
       "name", "legalName", "industrySector", "pan", "gstin", "cin", "tan",
@@ -136,7 +167,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       action: "entity.updated",
       resourceType: "entity",
       resourceId: entity.id,
-      details: update,
+      details: redactAuditDetails(update),
       ipAddress: ctx.ipAddress,
     });
 
@@ -151,6 +182,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const { id } = await params;
     const { ctx, entity } = await getEntityForUser(req, id);
     if (!entity) return errorResponse({ message: "Entity not found", statusCode: 404 });
+
+    const canMutate = await ensureCanMutateEntity(ctx, entity.id);
+    if (!canMutate) {
+      return errorResponse({ message: "Insufficient role to delete entity", statusCode: 403, code: "FORBIDDEN" });
+    }
 
     // Soft delete — mark as inactive
     await db.entity.update({

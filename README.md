@@ -1,10 +1,13 @@
 # Artha AI — Bank-Grade Wealth Intelligence Platform
 
+> **Why *Artha* (अर्थ)?** In Sanskrit, *Artha* means wealth, economic prosperity, and purposeful stewardship—one of the four *Puruṣārthas* and the root of *Arthaśāstra*. The platform is built around structured, private financial clarity rather than passive expense tracking.
+
+
 > **Privacy-First AI-Powered Wealth Intelligence & Indian Tax Readiness Platform**  
 > Enterprise dashboard featuring document intelligence, dual-regime tax optimization, reducing-balance liability amortization, portfolio analytics, and CA-ready compliance reporting.
 
 [![CI/CD](https://github.com/VampFay/artha/actions/workflows/ci.yml/badge.svg)](https://github.com/VampFay/artha/actions/workflows/ci.yml)
-[![Next.js](https://img.shields.io/badge/Next.js-16.1.1-black?logo=next.js)](https://nextjs.org)
+[![Next.js](https://img.shields.io/badge/Next.js-16.3.8-black?logo=next.js)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue?logo=typescript)](https://www.typescriptlang.org)
 [![Prisma](https://img.shields.io/badge/Prisma-6.x-teal?logo=prisma)](https://www.prisma.io)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.x-cyan?logo=tailwindcss)](https://tailwindcss.com)
@@ -128,7 +131,7 @@ bun run dev
 - **Cryptographic Audit Log:** Every sensitive data mutation produces a tamper-evident audit record hashed with `SHA-256` deterministic payload hashing.
 - **Pre-Bcrypt Rate Limiting:** High-frequency brute-force protection blocks malicious IPs and email addresses *before* invoking CPU-intensive password hashing functions.
 - **Account Lockout Policy:** Automatically locks accounts for 15 minutes after 5 consecutive failed authentication attempts.
-- **Content Security Policy (CSP):** Strict CSP with per-request nonces, disabling inline scripts in production and securing WebSockets (`wss:` and `ws:`).
+- **Content Security Policy (CSP):** Hardened security headers in `next.config.ts` (CSP with `wss:` WebSocket support, HSTS preload, COOP/CORP, and `X-Frame-Options: DENY`).
 - **Silent Token Rotation:** Dual-token architecture (15-min Access Tokens + 7-day Refresh Tokens) featuring automatic silent token exchange and revocation.
 - **DPDP Act (India) Compliance:** Explicit revocable consent management, purpose-limited data retention, and soft-delete capabilities.
 

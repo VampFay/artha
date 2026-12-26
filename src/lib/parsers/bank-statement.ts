@@ -29,11 +29,13 @@ export interface BankStatementResult {
 export function detectBankFormat(headers: string[]): BankFormat {
   const h = headers.map(x => String(x).toLowerCase().trim());
   const has = (keys: string[]) => keys.every(k => h.some(x => x.includes(k)));
-  if (has(["narration"]) && (has(["withdrawal"]) || has(["deposit"]))) return "hdfc";
   if (has(["transaction date"]) && has(["debit"]) && has(["credit"])) return "icici";
   if (has(["txn date"]) && has(["description"]) && has(["balance"])) return "sbi";
+  // Check distinctive HDFC signature first; then Axis & Kotak before generic HDFC fallback
+  if (has(["narration"]) && has(["closing balance"]) && (has(["withdrawal"]) || has(["deposit"]))) return "hdfc";
   if (has(["date"]) && has(["narration"]) && has(["withdrawal amt"])) return "axis";
   if (has(["date"]) && has(["narration"]) && has(["withdrawal"])) return "kotak";
+  if (has(["narration"]) && (has(["withdrawal"]) || has(["deposit"]))) return "hdfc";
   return "unknown";
 }
 
@@ -171,29 +173,31 @@ function findCol(headers: string[], candidates: string[]): string | null {
   return null;
 }
 
-function parseRow(row: Record<string, any>, headers: string[], config: ParseConfig): Transaction | null {
+function parseRow(row: Record<string, any>, headers: string[], config: ParseConfig): Transaction[] {
   const dateKey = findCol(headers, config.dateCol);
   const descKey = findCol(headers, config.descCol);
   const debitKey = findCol(headers, config.debitCol);
   const creditKey = findCol(headers, config.creditCol);
   const balanceKey = findCol(headers, config.balanceCol);
-  if (!dateKey || !descKey) return null;
+  if (!dateKey || !descKey) return [];
   const date = normalizeDate(row[dateKey]);
-  if (!date) return null;
+  if (!date) return [];
   const rawDesc = String(row[descKey] || "");
   const description = cleanDescription(rawDesc);
-  if (!description) return null;
+  if (!description) return [];
   const debit = debitKey ? Math.abs(normalizeAmount(row[debitKey])) : 0;
   const credit = creditKey ? Math.abs(normalizeAmount(row[creditKey])) : 0;
-  let amount: number; let type: "debit" | "credit";
-  if (credit > 0 && debit === 0) { amount = credit; type = "credit"; }
-  else if (debit > 0 && credit === 0) { amount = debit; type = "debit"; }
-  else if (debit > 0 && credit > 0) { amount = debit; type = "debit"; }
-  else return null;
   const balance = balanceKey ? normalizeAmount(row[balanceKey]) : undefined;
   const category = categorizeTransaction(description);
   const merchant = extractMerchant(description);
-  return { date, description, amount, type, balance, category, merchant };
+  const results: Transaction[] = [];
+  if (debit > 0) {
+    results.push({ date, description, amount: debit, type: "debit", balance, category, merchant });
+  }
+  if (credit > 0) {
+    results.push({ date, description, amount: credit, type: "credit", balance, category, merchant });
+  }
+  return results;
 }
 
 export function parseTransactions(rows: Record<string, any>[], headers: string[]): Transaction[] {
@@ -201,7 +205,10 @@ export function parseTransactions(rows: Record<string, any>[], headers: string[]
   const config = PARSE_CONFIGS[format] || PARSE_CONFIGS.unknown;
   const txns: Transaction[] = [];
   for (const row of rows) {
-    try { const t = parseRow(row, headers, config); if (t) txns.push(t); } catch {}
+    try {
+      const parsed = parseRow(row, headers, config);
+      if (parsed.length > 0) txns.push(...parsed);
+    } catch {}
   }
   txns.sort((a, b) => a.date.getTime() - b.date.getTime());
   return txns;
