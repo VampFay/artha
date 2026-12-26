@@ -149,7 +149,7 @@ export function detectPiiCategory(value: string): string | null {
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "email";
 
   // Phone (India)
-  if (/^\+?91?[0-9]{10}$/.test(v)) return "phone";
+  if (/^(?:\+?91)?[6-9][0-9]{9}$/.test(v)) return "phone";
 
   return null;
 }
