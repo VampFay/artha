@@ -6,11 +6,13 @@
  * Uses Prisma Client Extensions API (the modern replacement for $use middleware,
  * which was deprecated in Prisma 6+).
  *
- * Behavior:
- *   - DELETE on soft-delete models → UPDATE set deletedAt = now()
- *   - findUnique/findMany/findFirst → auto-filter out deleted records
- *     (unless explicitly opts in with `includeDeleted: true`)
- *   - deleteMany → updateMany set deletedAt
+ * Safety:
+ *   - Only injects `deletedAt` filters / rewrites `delete` -> `update` for models
+ *     that ACTUALLY declare a `deletedAt` field in Prisma's DMMF (or explicitly
+ *     passed via options for testing). This prevents runtime crashes while schema
+ *     models have not yet added a `deletedAt` column.
+ *   - Always resolves Prisma model delegates using camelCase (`document`, `assetHolding`, ...).
+ *   - Always strips `includeDeleted` from forwarded Prisma args (including update/updateMany).
  */
 import { Prisma, PrismaClient } from "@prisma/client";
 
@@ -29,10 +31,58 @@ const SOFT_DELETE_MODELS = [
   "Nominee",
 ] as const;
 
-type SoftDeleteModel = typeof SOFT_DELETE_MODELS[number];
+type SoftDeleteModel = (typeof SOFT_DELETE_MODELS)[number];
 
-// Build a string-literal union type for model names
-type ModelName = (typeof SOFT_DELETE_MODELS)[number];
+export interface SoftDeleteOptions {
+  /** Override the set of models known to have a `deletedAt` column (useful for tests). */
+  modelsWithDeletedAt?: Iterable<string>;
+}
+
+/**
+ * Convert PascalCase Prisma model name to camelCase delegate property name.
+ * e.g. "AssetHolding" -> "assetHolding", "Document" -> "document"
+ */
+export function toDelegateName(model: string): string {
+  if (!model) return model;
+  return model.charAt(0).toLowerCase() + model.slice(1);
+}
+
+/**
+ * Detect which models actually define a `deletedAt` field in the generated Prisma schema.
+ */
+function getSchemaModelsWithDeletedAt(): Set<string> {
+  const models = (Prisma as any)?.dmmf?.datamodel?.models;
+  const result = new Set<string>();
+  if (!Array.isArray(models)) return result;
+  for (const m of models) {
+    if (Array.isArray(m.fields) && m.fields.some((f: any) => f.name === "deletedAt")) {
+      result.add(m.name);
+    }
+  }
+  return result;
+}
+
+/**
+ * Returns true if the given model declares a `deletedAt` column in the current Prisma schema.
+ */
+export function modelHasSoftDeleteColumn(model: string): boolean {
+  return getSchemaModelsWithDeletedAt().has(model);
+}
+
+function getDelegate(client: any, model: string): any {
+  const camel = toDelegateName(model);
+  if (client && client[camel]) return client[camel];
+  throw new Error(`Prisma delegate "${camel}" not found for model "${model}"`);
+}
+
+function stripIncludeDeleted(args: any): boolean {
+  if (!args || typeof args !== "object") return false;
+  const includeDeleted = Boolean(args.includeDeleted);
+  if ("includeDeleted" in args) {
+    delete args.includeDeleted;
+  }
+  return includeDeleted;
+}
 
 /**
  * Apply the soft-delete extension to a Prisma client.
@@ -42,92 +92,79 @@ type ModelName = (typeof SOFT_DELETE_MODELS)[number];
  *   import { withSoftDelete } from "@/lib/db-soft-delete";
  *   const prisma = withSoftDelete(new PrismaClient());
  */
-export function withSoftDelete<T extends PrismaClient>(client: T): T {
+export function withSoftDelete<T extends PrismaClient>(
+  client: T,
+  options: SoftDeleteOptions = {}
+): T {
+  const activeModels = options.modelsWithDeletedAt
+    ? new Set(options.modelsWithDeletedAt)
+    : getSchemaModelsWithDeletedAt();
+
   return (client as any).$extends({
     name: "soft-delete",
     query: {
-      // For each soft-delete model, override find/delete operations
       ...Object.fromEntries(
-        SOFT_DELETE_MODELS.map((model) => [
-          model,
-          {
-            // findUnique → inject where.deletedAt = null unless includeDeleted or explicitly set
-            async findUnique({ args, query }: { args: any; query: any }) {
-              if (args.includeDeleted) {
-                delete args.includeDeleted;
-              } else if (args.where?.deletedAt === undefined) {
-                args.where = { ...args.where, deletedAt: null };
-              }
-              return query(args);
-            },
+        SOFT_DELETE_MODELS.map((model) => {
+          const enabled = activeModels.has(model);
 
-            async findFirst({ args, query }: { args: any; query: any }) {
-              if (args.includeDeleted) {
-                delete args.includeDeleted;
-              } else if (args.where?.deletedAt === undefined) {
-                args.where = { ...args.where, deletedAt: null };
-              }
-              return query(args);
-            },
+          const filterDeleted = async ({ args, query }: { args: any; query: any }) => {
+            const safeArgs = args ?? {};
+            const includeDeleted = stripIncludeDeleted(safeArgs);
+            if (enabled && !includeDeleted && safeArgs.where?.deletedAt === undefined) {
+              safeArgs.where = { ...safeArgs.where, deletedAt: null };
+            }
+            return query(safeArgs);
+          };
 
-            async findMany({ args, query }: { args: any; query: any }) {
-              if (args.includeDeleted) {
-                delete args.includeDeleted;
-              } else if (args.where?.deletedAt === undefined) {
-                args.where = { ...args.where, deletedAt: null };
-              }
-              return query(args);
-            },
+          return [
+            model,
+            {
+              findUnique: filterDeleted,
+              findFirst: filterDeleted,
+              findMany: filterDeleted,
+              count: filterDeleted,
+              aggregate: filterDeleted,
 
-            async count({ args, query }: { args: any; query: any }) {
-              if (args.includeDeleted) {
-                delete args.includeDeleted;
-              } else if (args.where?.deletedAt === undefined) {
-                args.where = { ...args.where, deletedAt: null };
-              }
-              return query(args);
-            },
+              async delete({ args, query }: { args: any; query: any }) {
+                const safeArgs = args ?? {};
+                stripIncludeDeleted(safeArgs);
+                if (!enabled) return query(safeArgs);
+                return getDelegate(client, model).update({
+                  ...safeArgs,
+                  data: { deletedAt: new Date() },
+                });
+              },
 
-            async aggregate({ args, query }: { args: any; query: any }) {
-              if (args.includeDeleted) {
-                delete args.includeDeleted;
-              } else if (args.where?.deletedAt === undefined) {
-                args.where = { ...args.where, deletedAt: null };
-              }
-              return query(args);
-            },
+              async deleteMany({ args, query }: { args: any; query: any }) {
+                const safeArgs = args ?? {};
+                stripIncludeDeleted(safeArgs);
+                if (!enabled) return query(safeArgs);
+                return getDelegate(client, model).updateMany({
+                  ...safeArgs,
+                  data: { deletedAt: new Date() },
+                });
+              },
 
-            // delete → updateMany with deletedAt = now
-            async delete({ args, query }: { args: any; query: any }) {
-              return (client as any)[model].update({
-                ...args,
-                data: { deletedAt: new Date() },
-              });
-            },
+              async update({ args, query }: { args: any; query: any }) {
+                const safeArgs = args ?? {};
+                const includeDeleted = stripIncludeDeleted(safeArgs);
+                if (enabled && !includeDeleted && safeArgs.where?.deletedAt === undefined) {
+                  safeArgs.where = { ...safeArgs.where, deletedAt: null };
+                }
+                return query(safeArgs);
+              },
 
-            async deleteMany({ args, query }: { args: any; query: any }) {
-              return (client as any)[model].updateMany({
-                ...args,
-                data: { deletedAt: new Date() },
-              });
+              async updateMany({ args, query }: { args: any; query: any }) {
+                const safeArgs = args ?? {};
+                const includeDeleted = stripIncludeDeleted(safeArgs);
+                if (enabled && !includeDeleted && safeArgs.where?.deletedAt === undefined) {
+                  safeArgs.where = { ...safeArgs.where, deletedAt: null };
+                }
+                return query(safeArgs);
+              },
             },
-
-            // update → don't touch deleted records
-            async update({ args, query }: { args: any; query: any }) {
-              if (!args.includeDeleted && args.where?.deletedAt === undefined) {
-                args.where = { ...args.where, deletedAt: null };
-              }
-              return query(args);
-            },
-
-            async updateMany({ args, query }: { args: any; query: any }) {
-              if (!args.includeDeleted && args.where?.deletedAt === undefined) {
-                args.where = { ...args.where, deletedAt: null };
-              }
-              return query(args);
-            },
-          },
-        ]),
+          ];
+        })
       ),
     },
   }) as T;
@@ -137,20 +174,28 @@ export function withSoftDelete<T extends PrismaClient>(client: T): T {
  * Helper: hard-delete (bypass soft-delete) for GDPR right-to-be-forgotten.
  * Use sparingly.
  */
-export async function hardDelete(prisma: PrismaClient, model: string, where: Record<string, unknown>): Promise<unknown> {
-  // Reach into the base client (before the extension) to bypass our overrides
+export async function hardDelete(
+  prisma: PrismaClient,
+  model: string,
+  where: Record<string, unknown>
+): Promise<unknown> {
   const baseClient = (prisma as any)._baseClient || prisma;
-  return await (baseClient as any)[model].delete({ where });
+  return await getDelegate(baseClient, model).delete({ where });
 }
 
 /**
  * Helper: restore a soft-deleted record.
  */
-export async function restoreSoftDeleted(prisma: PrismaClient, model: string, where: Record<string, unknown>): Promise<unknown> {
-  // Use updateMany directly on the extension — but we need to bypass our own
-  // 'update' filter (which filters out deleted records). Use the base client.
+export async function restoreSoftDeleted(
+  prisma: PrismaClient,
+  model: string,
+  where: Record<string, unknown>
+): Promise<unknown> {
+  if (!modelHasSoftDeleteColumn(model)) {
+    throw new Error(`Model "${model}" does not have a deletedAt column`);
+  }
   const baseClient = (prisma as any)._baseClient || prisma;
-  return await (baseClient as any)[model].updateMany({
+  return await getDelegate(baseClient, model).updateMany({
     where: { ...where, deletedAt: { not: null } },
     data: { deletedAt: null },
   });
@@ -159,9 +204,16 @@ export async function restoreSoftDeleted(prisma: PrismaClient, model: string, wh
 /**
  * Helper: list deleted records (for admin restore UI).
  */
-export async function listDeleted(prisma: PrismaClient, model: string, where: Record<string, unknown> = {}): Promise<unknown[]> {
+export async function listDeleted(
+  prisma: PrismaClient,
+  model: string,
+  where: Record<string, unknown> = {}
+): Promise<unknown[]> {
+  if (!modelHasSoftDeleteColumn(model)) {
+    return [];
+  }
   const baseClient = (prisma as any)._baseClient || prisma;
-  return await (baseClient as any)[model].findMany({
+  return await getDelegate(baseClient, model).findMany({
     where: { ...where, deletedAt: { not: null } },
   });
 }

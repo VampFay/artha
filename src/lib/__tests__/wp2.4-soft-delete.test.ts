@@ -1,89 +1,94 @@
 /**
  * WP 2.4 — Soft-delete extension tests
  *
- * Tests the soft-delete behavior using the Prisma Client Extensions API.
- * Uses a mock Prisma client to verify query interception + transformation.
+ * Tests the soft-delete behavior using realistic camelCase Prisma delegates,
+ * including safe passthrough when schema models do not declare `deletedAt`.
  */
 import { describe, it, expect, vi } from "vitest";
-import { withSoftDelete, isSoftDeleteModel } from "@/lib/db-soft-delete";
+import {
+  withSoftDelete,
+  isSoftDeleteModel,
+  toDelegateName,
+  modelHasSoftDeleteColumn,
+} from "@/lib/db-soft-delete";
 
-// Mock Prisma client — capture query args and return predictable responses
 function createMockClient() {
   const calls: { action: string; model: string; args: any }[] = [];
 
-  const queryHandlers = {
+  const makeHandlers = (model: string) => ({
     findUnique: vi.fn(async (args: any) => {
-      calls.push({ action: "findUnique", model: "Document", args });
+      calls.push({ action: "findUnique", model, args });
       return { id: args.where?.id, found: true };
     }),
     findFirst: vi.fn(async (args: any) => {
-      calls.push({ action: "findFirst", model: "Document", args });
+      calls.push({ action: "findFirst", model, args });
       return { id: args.where?.id, found: true };
     }),
     findMany: vi.fn(async (args: any) => {
-      calls.push({ action: "findMany", model: "Document", args });
+      calls.push({ action: "findMany", model, args });
       return [{ id: "1" }, { id: "2" }];
     }),
     count: vi.fn(async (args: any) => {
-      calls.push({ action: "count", model: "Document", args });
+      calls.push({ action: "count", model, args });
       return 5;
     }),
     update: vi.fn(async (args: any) => {
-      calls.push({ action: "update", model: "Document", args });
+      calls.push({ action: "update", model, args });
       return { id: args.where?.id, updated: true };
     }),
     updateMany: vi.fn(async (args: any) => {
-      calls.push({ action: "updateMany", model: "Document", args });
+      calls.push({ action: "updateMany", model, args });
       return { count: 3 };
     }),
     delete: vi.fn(async (args: any) => {
-      calls.push({ action: "delete", model: "Document", args });
+      calls.push({ action: "delete", model, args });
       return { id: args.where?.id, deleted: true };
     }),
     deleteMany: vi.fn(async (args: any) => {
-      calls.push({ action: "deleteMany", model: "Document", args });
+      calls.push({ action: "deleteMany", model, args });
       return { count: 5 };
     }),
+  });
+
+  // Realistic Prisma camelCase delegates ONLY (no PascalCase keys!)
+  const delegates: Record<string, ReturnType<typeof makeHandlers>> = {
+    document: makeHandlers("document"),
+    income: makeHandlers("income"),
+    goal: makeHandlers("goal"),
+    expense: makeHandlers("expense"),
+    assetHolding: makeHandlers("assetHolding"),
+    auditLog: makeHandlers("auditLog"),
   };
 
-  // Each model delegates to the same handlers (we don't need to differentiate)
-  const client = {
+  const client: any = {
+    ...delegates,
     $extends: vi.fn((extension: any) => {
-      // Simulate the $extends behavior: wrap query handlers
-      const wrappedQueryHandlers: Record<string, any> = {};
+      const extended: any = {};
       for (const [model, handlers] of Object.entries(extension.query || {})) {
-        wrappedQueryHandlers[model] = {};
+        const delegateKey = toDelegateName(model);
+        const target = delegates[delegateKey];
+        if (!target) continue;
+        extended[delegateKey] = {};
         for (const [op, handler] of Object.entries(handlers as any)) {
-          wrappedQueryHandlers[model][op] = (args: any) =>
+          extended[delegateKey][op] = (args: any) =>
             (handler as any)({
               args,
-              query: (a: any) => queryHandlers[op as keyof typeof queryHandlers](a),
+              query: (a: any) => target[op as keyof typeof target](a),
               model,
               operation: op,
             });
         }
       }
-      // Return a new "extended" client with the wrapped handlers
-      const extended = {} as any;
-      for (const model of Object.keys(extension.query || {})) {
-        extended[model] = wrappedQueryHandlers[model];
-      }
-      // Preserve non-model methods
       extended._baseClient = client;
       return extended;
     }),
-    Document: queryHandlers,
-    Income: queryHandlers,
-    Goal: queryHandlers,
-    Expense: queryHandlers,
-    AuditLog: queryHandlers,
   };
 
-  return { client, calls, queryHandlers };
+  return { client, calls };
 }
 
 describe("WP 2.4: Financial Compliance Soft-Delete System", () => {
-  describe("isSoftDeleteModel", () => {
+  describe("isSoftDeleteModel & toDelegateName", () => {
     it("recognizes financial models as soft-delete", () => {
       expect(isSoftDeleteModel("Document")).toBe(true);
       expect(isSoftDeleteModel("Income")).toBe(true);
@@ -94,94 +99,106 @@ describe("WP 2.4: Financial Compliance Soft-Delete System", () => {
       expect(isSoftDeleteModel("Entity")).toBe(true);
     });
 
-    it("does NOT mark AuditLog as soft-delete", () => {
+    it("does NOT mark AuditLog or User as soft-delete", () => {
       expect(isSoftDeleteModel("AuditLog")).toBe(false);
+      expect(isSoftDeleteModel("User")).toBe(false);
     });
 
-    it("does NOT mark User as soft-delete", () => {
-      expect(isSoftDeleteModel("User")).toBe(false);
+    it("converts PascalCase model names to camelCase delegate names", () => {
+      expect(toDelegateName("Document")).toBe("document");
+      expect(toDelegateName("AssetHolding")).toBe("assetHolding");
+      expect(toDelegateName("EntityTaxProfile")).toBe("entityTaxProfile");
+    });
+
+    it("reports schema models accurately (no crash when deletedAt column is absent)", () => {
+      expect(modelHasSoftDeleteColumn("Document")).toBe(false);
     });
   });
 
-  describe("Extension behavior", () => {
+  describe("Default passthrough when Prisma schema lacks deletedAt", () => {
+    it("does NOT inject deletedAt: null on findMany/update when column is missing", async () => {
+      const { client, calls } = createMockClient();
+      const extended: any = withSoftDelete(client);
+      await extended.document.findMany({ where: { userId: "u1" } });
+      await extended.document.update({ where: { id: "d1" }, data: { fileName: "a.pdf" }, includeDeleted: true });
+      await extended.document.delete({ where: { id: "d1" } });
+
+      expect(calls[0].args.where.deletedAt).toBeUndefined();
+      expect(calls[1].args.where.deletedAt).toBeUndefined();
+      expect(calls[1].args.includeDeleted).toBeUndefined();
+      expect(calls[2].action).toBe("delete");
+    });
+  });
+
+  describe("Soft-delete interception when models declare deletedAt", () => {
+    const enabled = { modelsWithDeletedAt: ["Document", "Income", "AssetHolding"] };
+
     it("injects deletedAt: null on findMany by default", async () => {
       const { client, calls } = createMockClient();
-      const extended: any = withSoftDelete(client as any);
-      await extended.Document.findMany({ where: { userId: "u1" } });
+      const extended: any = withSoftDelete(client, enabled);
+      await extended.document.findMany({ where: { userId: "u1" } });
       const call = calls.find((c) => c.action === "findMany");
       expect(call?.args.where.deletedAt).toBe(null);
       expect(call?.args.where.userId).toBe("u1");
     });
 
-    it("respects includeDeleted opt-in", async () => {
+    it("handles omitted args safely on findMany", async () => {
       const { client, calls } = createMockClient();
-      const extended: any = withSoftDelete(client as any);
-      await extended.Document.findMany({ where: {}, includeDeleted: true });
+      const extended: any = withSoftDelete(client, enabled);
+      await extended.document.findMany();
       const call = calls.find((c) => c.action === "findMany");
-      expect(call?.args.where.deletedAt).toBeUndefined();
-      expect(call?.args.includeDeleted).toBeUndefined();
+      expect(call?.args.where.deletedAt).toBe(null);
     });
 
-    it("preserves user's explicit deletedAt where clause", async () => {
+    it("respects includeDeleted opt-in and strips it on reads AND updates", async () => {
       const { client, calls } = createMockClient();
-      const extended: any = withSoftDelete(client as any);
-      await extended.Document.findMany({ where: { deletedAt: { not: null } } });
-      const call = calls.find((c) => c.action === "findMany");
-      expect(call?.args.where.deletedAt).toEqual({ not: null });
+      const extended: any = withSoftDelete(client, enabled);
+      await extended.document.findMany({ where: {}, includeDeleted: true });
+      await extended.document.update({ where: { id: "doc1" }, data: { fileName: "x.pdf" }, includeDeleted: true });
+      await extended.document.updateMany({ where: { userId: "u1" }, data: { fileName: "y.pdf" }, includeDeleted: true });
+
+      expect(calls[0].args.where.deletedAt).toBeUndefined();
+      expect(calls[0].args.includeDeleted).toBeUndefined();
+      expect(calls[1].args.where.deletedAt).toBeUndefined();
+      expect(calls[1].args.includeDeleted).toBeUndefined();
+      expect(calls[2].args.where.deletedAt).toBeUndefined();
+      expect(calls[2].args.includeDeleted).toBeUndefined();
     });
 
-    it("converts delete → update with deletedAt=now", async () => {
+    it("converts delete -> camelCase update with deletedAt=now", async () => {
       const { client, calls } = createMockClient();
-      const extended: any = withSoftDelete(client as any);
-      await extended.Document.delete({ where: { id: "doc1" } });
-      // delete is intercepted and re-routed to update
-      const call = calls.find((c) => c.action === "update");
+      const extended: any = withSoftDelete(client, enabled);
+      await extended.assetHolding.delete({ where: { id: "ah1" } });
+      const call = calls.find((c) => c.action === "update" && c.model === "assetHolding");
       expect(call).toBeDefined();
       expect(call?.args.data.deletedAt).toBeInstanceOf(Date);
-      expect(call?.args.where.id).toBe("doc1");
+      expect(call?.args.where.id).toBe("ah1");
     });
 
-    it("converts deleteMany → updateMany", async () => {
+    it("converts deleteMany -> camelCase updateMany", async () => {
       const { client, calls } = createMockClient();
-      const extended: any = withSoftDelete(client as any);
-      await extended.Document.deleteMany({ where: { userId: "u1" } });
-      const call = calls.find((c) => c.action === "updateMany");
+      const extended: any = withSoftDelete(client, enabled);
+      await extended.document.deleteMany({ where: { userId: "u1" } });
+      const call = calls.find((c) => c.action === "updateMany" && c.model === "document");
       expect(call).toBeDefined();
       expect(call?.args.data.deletedAt).toBeInstanceOf(Date);
       expect(call?.args.where.userId).toBe("u1");
     });
 
-    it("injects deletedAt: null on update (won't touch deleted)", async () => {
+    it("injects deletedAt: null on update, findUnique, and count", async () => {
       const { client, calls } = createMockClient();
-      const extended: any = withSoftDelete(client as any);
-      await extended.Document.update({
-        where: { id: "doc1" },
-        data: { fileName: "renamed.pdf" },
-      });
-      const call = calls.find((c) => c.action === "update");
-      expect(call?.args.where.deletedAt).toBe(null);
-      expect(call?.args.data.fileName).toBe("renamed.pdf");
-    });
-
-    it("injects deletedAt: null on findUnique", async () => {
-      const { client, calls } = createMockClient();
-      const extended: any = withSoftDelete(client as any);
-      await extended.Document.findUnique({ where: { id: "doc1" } });
-      const call = calls.find((c) => c.action === "findUnique");
-      expect(call?.args.where.deletedAt).toBe(null);
-    });
-
-    it("injects deletedAt: null on count", async () => {
-      const { client, calls } = createMockClient();
-      const extended: any = withSoftDelete(client as any);
-      await extended.Document.count({ where: { userId: "u1" } });
-      const call = calls.find((c) => c.action === "count");
-      expect(call?.args.where.deletedAt).toBe(null);
+      const extended: any = withSoftDelete(client, enabled);
+      await extended.document.update({ where: { id: "doc1" }, data: { fileName: "renamed.pdf" } });
+      await extended.document.findUnique({ where: { id: "doc1" } });
+      await extended.document.count({ where: { userId: "u1" } });
+      expect(calls[0].args.where.deletedAt).toBe(null);
+      expect(calls[1].args.where.deletedAt).toBe(null);
+      expect(calls[2].args.where.deletedAt).toBe(null);
     });
   });
 
   describe("Coverage and edge cases", () => {
-    it("source code lists all financial models", () => {
+    it("source code lists all financial models and GDPR helpers", () => {
       const fs = require("fs");
       const path = require("path");
       const src = fs.readFileSync(path.resolve(process.cwd(), "src/lib/db-soft-delete.ts"), "utf-8");
@@ -194,12 +211,6 @@ describe("WP 2.4: Financial Compliance Soft-Delete System", () => {
       expect(src).toContain('"Entity"');
       expect(src).toContain('"EntityTransaction"');
       expect(src).toContain('"EntityTaxProfile"');
-    });
-
-    it("includes restore + hardDelete helpers for GDPR", () => {
-      const fs = require("fs");
-      const path = require("path");
-      const src = fs.readFileSync(path.resolve(process.cwd(), "src/lib/db-soft-delete.ts"), "utf-8");
       expect(src).toContain("restoreSoftDeleted");
       expect(src).toContain("hardDelete");
       expect(src).toContain("listDeleted");

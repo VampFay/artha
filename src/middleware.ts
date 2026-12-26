@@ -34,7 +34,6 @@ export function middleware(req: NextRequest) {
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   res.headers.set("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
-  res.headers.set("X-XSS-Protection", "1; mode=block");
 
   // Anti-caching: strictly scoped to /api/* routes
   if (req.nextUrl.pathname.startsWith("/api/")) {
@@ -48,7 +47,7 @@ export function middleware(req: NextRequest) {
   const isDev = process.env.NODE_ENV !== "production";
   const scriptDirectives = isDev
     ? `'self' 'unsafe-inline' 'unsafe-eval'`
-    : `'self' 'nonce-${nonce}' https:`;
+    : `'self' 'nonce-${nonce}'`;
 
   const csp = [
     "default-src 'self'",

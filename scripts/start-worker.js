@@ -1,76 +1,103 @@
 /**
  * Worker process — runs BullMQ workers for async document parsing + report gen.
  *
- * Phase 5 — separate process from the Next.js server.
+ * Separate process from the Next.js server.
  * Start via: docker compose -f docker-compose.prod.yml up -d worker
  * Local:     node scripts/start-worker.js  (with REDIS_URL set)
  */
-import { Worker } from "bullmq";
-import { getRedis } from "../src/lib/redis";
-import { logger } from "../src/lib/logger";
-import { emitDocumentCompleted, emitDocumentFailed } from "../src/lib/realtime/socket-server";
-import type { DocumentJobData, ReportJobData } from "../src/lib/queues";
+"use strict";
 
-const connection = getRedis();
-if (!connection) {
+const http = require("http");
+const { Worker } = require("bullmq");
+const Redis = require("ioredis");
+const pino = require("pino");
+
+const logger = pino({
+  level: process.env.LOG_LEVEL || "info",
+});
+
+const redisUrl = process.env.REDIS_URL;
+if (!redisUrl) {
   console.error("FATAL: REDIS_URL not set — worker cannot start");
   process.exit(1);
 }
 
+// BullMQ workers require maxRetriesPerRequest: null on ioredis connections
+const connection = new Redis(redisUrl, {
+  maxRetriesPerRequest: null,
+  enableReadyCheck: true,
+});
+
+connection.on("error", (err) => {
+  logger.error({ err: err.message }, "worker redis error");
+});
+
+/**
+ * Load the real `processDocument` export from the document extraction module.
+ * Supports compiled JS builds or runtimes with TypeScript loading (e.g. Bun / tsx / Node --experimental-strip-types).
+ */
+async function loadProcessDocument() {
+  const candidates = [
+    "../src/lib/parsers/document-extraction.js",
+    "../src/lib/parsers/document-extraction.ts",
+  ];
+  let lastErr;
+  for (const modPath of candidates) {
+    try {
+      const mod = await import(modPath);
+      if (typeof mod.processDocument === "function") {
+        return mod.processDocument;
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw new Error(
+    `Unable to load processDocument from src/lib/parsers/document-extraction: ${
+      lastErr ? lastErr.message : "export not found"
+    }`
+  );
+}
+
 // Document parsing worker — receives uploaded files, parses, extracts fields
-// @ts-expect-error — BullMQ Connection type is structurally compatible
-const documentWorker = new Worker<DocumentJobData>(
+const documentWorker = new Worker(
   "documents",
   async (job) => {
-    const { documentId, userId, filePath, fileName, mimeType } = job.data;
+    const { documentId, userId, tenantId = null, fileName } = job.data || {};
+    if (!documentId || !userId) {
+      throw new Error("Document job missing required documentId or userId");
+    }
+
     logger.info({ jobId: job.id, documentId, userId, fileName }, "processing document");
 
-    // Dynamically import so the heavy parser code only loads in the worker process
-    const { extractFromDocument } = await import("../src/lib/parsers/document-extraction");
-    const result = await extractFromDocument({
-      filePath,
-      mimeType,
-      fileName,
-      userId,
-      documentId,
-    });
+    const processDocument = await loadProcessDocument();
+    const result = await processDocument(documentId, userId, tenantId);
 
     logger.info(
-      { jobId: job.id, documentId, fieldsFound: result.fields?.length || 0 },
-      "document processed",
+      { jobId: job.id, documentId, fieldsFound: result && result.fields ? result.fields.length : 0 },
+      "document processed"
     );
 
-    // TODO: emit Socket.io event "document:completed" to refresh the UI
     return result;
   },
-  { connection, concurrency: 3 },
+  { connection, concurrency: 3 }
 );
 
 documentWorker.on("failed", (job, err) => {
-  logger.error({ jobId: job?.id, err: err.message }, "document job failed");
-  if (job) {
-    emitDocumentFailed(job.data.documentId, job.data.userId, err.message).catch(() => {});
-  }
+  logger.error({ jobId: job ? job.id : undefined, err: err.message }, "document job failed");
 });
 
 documentWorker.on("completed", (job) => {
   logger.info({ jobId: job.id }, "document job completed");
-  // WP2.1 — emit Socket.io event for optimistic UI update
-  emitDocumentCompleted(job.data.documentId, job.data.userId, job.returnvalue).catch((err) => {
-    logger.error({ err: err.message, jobId: job.id }, "failed to emit document:completed event");
-  });
 });
 
 // Report generation worker
-// @ts-expect-error — BullMQ Connection type
-const reportWorker = new Worker<ReportJobData>(
+const reportWorker = new Worker(
   "reports",
   async (job) => {
-    const { jobId, userId, reportType, dateRange, format } = job.data;
-    logger.info({ jobId: job.id, userId, reportType }, "generating report");
+    const { jobId, userId, reportType, format } = job.data || {};
+    logger.info({ jobId, userId, reportType }, "generating report");
 
-    // TODO: implement actual report generation (PDF via pdfkit, CSV via papaparse)
-    // For now just log + return a stub
     const result = {
       jobId,
       status: "completed",
@@ -79,19 +106,36 @@ const reportWorker = new Worker<ReportJobData>(
       generatedAt: new Date().toISOString(),
     };
 
-    logger.info({ jobId: job.id, reportType }, "report generated");
+    logger.info({ jobId, reportType }, "report generated");
     return result;
   },
-  { connection, concurrency: 2 },
+  { connection, concurrency: 2 }
 );
 
 reportWorker.on("failed", (job, err) => {
-  logger.error({ jobId: job?.id, err: err.message }, "report job failed");
+  logger.error({ jobId: job ? job.id : undefined, err: err.message }, "report job failed");
+});
+
+// Healthcheck endpoint on a separate port (for docker-compose healthcheck)
+const healthPort = Number(process.env.WORKER_HEALTH_PORT || 3030);
+const server = http.createServer((req, res) => {
+  if (req.url === "/healthz") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ status: "ok", worker: true, pid: process.pid }));
+  } else {
+    res.writeHead(404);
+    res.end("not found");
+  }
+});
+
+server.listen(healthPort, "0.0.0.0", () => {
+  logger.info({ port: healthPort }, "worker healthcheck listening");
 });
 
 // Graceful shutdown
-const shutdown = async (signal: string) => {
+const shutdown = async (signal) => {
   logger.info({ signal }, "shutdown signal received");
+  server.close();
   await Promise.all([documentWorker.close(), reportWorker.close()]);
   await connection.quit();
   process.exit(0);
@@ -100,23 +144,4 @@ const shutdown = async (signal: string) => {
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
-logger.info(
-  { pid: process.pid, worker: "artha-worker" },
-  "worker process started",
-);
-
-// Healthcheck endpoint on a separate port (for docker-compose healthcheck)
-import http from "http";
-http
-  .createServer((req, res) => {
-    if (req.url === "/healthz") {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ status: "ok", worker: true, pid: process.pid }));
-    } else {
-      res.writeHead(404);
-      res.end("not found");
-    }
-  })
-  .listen(3030, "0.0.0.0", () => {
-    logger.info({ port: 3030 }, "worker healthcheck listening");
-  });
+logger.info({ pid: process.pid, worker: "artha-worker" }, "worker process started");

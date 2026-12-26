@@ -9,14 +9,14 @@ export const PGVECTOR_SQL = `
 CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE IF NOT EXISTS "DocumentChunk" (
-  id          TEXT PRIMARY KEY,
-  documentId  TEXT NOT NULL,
-  userId      TEXT NOT NULL,
-  chunkIndex  INTEGER NOT NULL,
-  text        TEXT NOT NULL,
-  embedding   vector(${EMBEDDING_DIMENSIONS}),
-  metadata    JSONB,
-  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  id           TEXT PRIMARY KEY,
+  "documentId" TEXT NOT NULL,
+  "userId"     TEXT NOT NULL,
+  "chunkIndex" INTEGER NOT NULL,
+  text         TEXT NOT NULL,
+  embedding    vector(${EMBEDDING_DIMENSIONS}),
+  metadata     JSONB,
+  "createdAt"  TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_doc_chunks_document ON "DocumentChunk"("documentId");

@@ -1,18 +1,31 @@
-PROPRIETARY AND CONFIDENTIAL
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
 
-Copyright (c) 2026 VampFay. All rights reserved.
+Copyright (c) 2026 fay (VampFay). All rights reserved.
 
-This software, source code, underlying algorithms, mathematical models, and associated documentation (the "Software") are the proprietary and confidential property of VampFay.
+1. OWNERSHIP & LICENSE GRANT
+   This software, source code, architecture, financial models, and accompanying
+   documentation (collectively, the "Software") are the exclusive proprietary
+   property of fay (VampFay).
 
-1. PROPRIETARY RIGHTS & RESTRICTIONS:
-   - The Software is strictly proprietary. No license, express or implied, is granted to any party to copy, modify, distribute, reproduce, create derivative works from, sublicense, sell, or commercially exploit this Software, in whole or in part, without prior written authorization from the copyright holder.
-   - Reverse engineering, decompilation, disassembly, or extraction of algorithms, mathematical formulas, heuristics, and business logic is strictly prohibited.
+   Source code access is provided for inspection only. No license, right, or
+   permission—express, implied, or by estoppel—is granted to copy, reproduce,
+   modify, distribute, sublicense, publish, reverse engineer, create derivative
+   works from, or use the Software in production or commercial environments
+   without a separate written license agreement executed by the copyright holder.
 
-2. NO UNINTENDED WAIVER:
-   - Any prior public visibility or license notice is hereby superseded and revoked. The presence of this code in any shared version control repository does not constitute publication or abandonment of intellectual property rights, copyright, or trade secret status.
+2. INTELLECTUAL PROPERTY
+   All title, copyright, patent, trademark, and other intellectual property rights
+   in and to the Software remain exclusively with fay (VampFay). Public repository
+   hosting does not waive or diminish any intellectual property rights.
 
-3. CONFIDENTIALITY & TRADE SECRETS:
-   - All financial algorithms, reducing-balance loan prepayment models, tax engine heuristics, and data pipelines contained herein represent valuable intellectual property and trade secrets.
+3. COMMERCIAL LICENSING
+   For commercial licensing, enterprise deployment, or partnership inquiries,
+   contact fay (https://github.com/VampFay).
 
-4. DISCLAIMER OF WARRANTIES:
-   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM OR IN CONNECTION WITH THE SOFTWARE.
+4. DISCLAIMER OF WARRANTIES & LIMITATION OF LIABILITY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. IN NO EVENT
+   SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY,
+   WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR
+   IN CONNECTION WITH THE SOFTWARE.
