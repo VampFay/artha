@@ -116,8 +116,8 @@ Section B — Transactions
 
     it("WP3.2: Dockerfile uses Bun runtime, multi-stage, non-root", () => {
       const dockerfile = fs.readFileSync(path.join(__dirname, "../../..", "Dockerfile"), "utf-8");
-      expect(dockerfile).toContain("FROM oven/bun:1.3.14-alpine AS builder");
-      expect(dockerfile).toContain("FROM oven/bun:1.3.14-alpine AS runner");
+      expect(dockerfile).toContain("FROM oven/bun:1.4-slim AS builder");
+      expect(dockerfile).toContain("FROM oven/bun:1.4-slim AS runner");
       expect(dockerfile).toContain("USER artha"); // non-root
       expect(dockerfile).toContain("tini"); // proper signal handling
       expect(dockerfile).toContain("HEALTHCHECK");
