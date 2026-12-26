@@ -75,11 +75,12 @@ export async function rotateRefreshToken(
   if (stored.revokedAt) return null;
   if (stored.expiresAt < new Date()) return null;
 
-  // Revoke old token (rotation — prevents replay attacks)
-  await db.refreshToken.update({
-    where: { id: stored.id },
+  // Atomic conditional revoke (prevents concurrent TOCTOU refresh replay)
+  const revoked = await db.refreshToken.updateMany({
+    where: { id: stored.id, revokedAt: null },
     data: { revokedAt: new Date() },
   });
+  if (revoked.count !== 1) return null;
 
   // Issue new pair
   const accessToken = await createToken(stored.userId);

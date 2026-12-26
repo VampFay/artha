@@ -195,7 +195,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "backups" {
 
 # Audit logs bucket (immutable — WORM via Object Lock)
 resource "aws_s3_bucket" "audit_logs" {
-  bucket = "${local.prefix}-audit-logs"
+  bucket              = "${local.prefix}-audit-logs"
+  object_lock_enabled = true
 
   tags = merge(local.common_tags, {
     Name      = "${local.prefix}-audit-logs"
