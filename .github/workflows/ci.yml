@@ -199,11 +199,17 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: latest }
       - run: bun install --frozen-lockfile
+      - run: bun run db:generate
       - run: bun run build
         env:
-          DATABASE_URL: postgresql://localhost:5432/test
+          DATABASE_URL: postgresql://artha:artha@localhost:5432/artha_test
+          DIRECT_URL: postgresql://artha:artha@localhost:5432/artha_test
           JWT_SECRET: e2e-test-secret-32-chars-padding123
+          JWT_REFRESH_SECRET: ci-test-refresh-secret-32-chars-padding
+          ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+          STORAGE_DRIVER: local
           NODE_ENV: test
+          NEXT_TELEMETRY_DISABLED: '1'
       - run: bunx playwright install --with-deps chromium
       - run: bunx playwright test e2e/smoke.spec.ts
         env: { CI: 'true' }
