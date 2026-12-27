@@ -57,7 +57,7 @@ jobs:
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: ci-test-secret-32-chars-minimum-padding123
       JWT_REFRESH_SECRET: ci-test-refresh-secret-32-chars-padding
-      ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+      ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
       STORAGE_DRIVER: local
       NODE_ENV: test
       NEXT_TELEMETRY_DISABLED: '1'
@@ -227,7 +227,7 @@ jobs:
       - run: bunx playwright install --with-deps chromium
       - name: Start server and run Playwright smoke tests
         run: |
-          bun run start &
+          HOSTNAME=127.0.0.1 PORT=3000 bun .next/standalone/server.js &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
