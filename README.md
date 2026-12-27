@@ -1,12 +1,7 @@
-# Artha AI — Bank-Grade Wealth Intelligence Platform
-
-> **Why *Artha* (अर्थ)?** In Sanskrit, *Artha* means wealth, economic prosperity, and purposeful stewardship—one of the four *Puruṣārthas* and the root of *Arthaśāstra*. The platform is built around structured, private financial clarity rather than passive expense tracking.
-
-
-> **Privacy-First AI-Powered Wealth Intelligence & Indian Tax Readiness Platform**  
-> Enterprise dashboard featuring document intelligence, dual-regime tax optimization, reducing-balance liability amortization, portfolio analytics, and CA-ready compliance reporting.
+# Artha AI — Wealth Intelligence & Indian Tax Platform
 
 [![CI/CD](https://github.com/VampFay/artha/actions/workflows/ci.yml/badge.svg)](https://github.com/VampFay/artha/actions/workflows/ci.yml)
+[![Security](https://github.com/VampFay/artha/actions/workflows/security.yml/badge.svg)](https://github.com/VampFay/artha/actions/workflows/security.yml)
 [![Next.js](https://img.shields.io/badge/Next.js-16.3.8-black?logo=next.js)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue?logo=typescript)](https://www.typescriptlang.org)
 [![Prisma](https://img.shields.io/badge/Prisma-6.x-teal?logo=prisma)](https://www.prisma.io)
@@ -14,6 +9,10 @@
 [![Tests](https://img.shields.io/badge/Tests-401%20Passing-brightgreen?logo=vitest)](https://vitest.dev)
 [![Security](https://img.shields.io/badge/Security-AES--256--GCM-gold)](https://owasp.org)
 [![License](https://img.shields.io/badge/License-Proprietary-red.svg)](#-proprietary-intellectual-property)
+
+Privacy-first wealth intelligence and Indian tax-readiness platform featuring local statement intelligence, dual-regime tax optimization, reducing-balance liability amortization, portfolio analytics, and CA-ready compliance reporting.
+
+> **Why *Artha* (अर्थ)?** In Sanskrit, *Artha* means wealth, economic prosperity, and purposeful stewardship—one of the four *Puruṣārthas* and the root of *Arthaśāstra*.
 
 ---
 
