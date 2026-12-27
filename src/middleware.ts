@@ -67,7 +67,9 @@ export function middleware(req: NextRequest) {
   // 2. HTTPS enforcement (production)
   if (process.env.NODE_ENV === "production") {
     const proto = req.headers.get("x-forwarded-proto");
-    if (proto === "http") {
+    const hostname = (req.headers.get("host") || req.nextUrl.hostname || "").replace(/^\[|\]$/g, "").split(":")[0];
+    const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "0.0.0.0";
+    if (proto === "http" && !isLoopback) {
       const httpsUrl = new URL(req.url);
       httpsUrl.protocol = "https:";
       return NextResponse.redirect(httpsUrl, 301);
