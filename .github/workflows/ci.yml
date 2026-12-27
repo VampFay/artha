@@ -57,7 +57,7 @@ jobs:
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: ci-test-secret-32-chars-minimum-padding123
       JWT_REFRESH_SECRET: ci-test-refresh-secret-32-chars-padding
-      ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+      ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
       STORAGE_DRIVER: local
       NODE_ENV: test
       NEXT_TELEMETRY_DISABLED: '1'
@@ -193,27 +193,54 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: artha
+          POSTGRES_PASSWORD: artha
+          POSTGRES_DB: artha_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U artha"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://artha:artha@localhost:5432/artha_test
+      DIRECT_URL: postgresql://artha:artha@localhost:5432/artha_test
+      JWT_SECRET: e2e-test-secret-32-chars-padding123
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-32-chars-padding
+      ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+      STORAGE_DRIVER: local
+      NODE_ENV: test
+      NEXT_TELEMETRY_DISABLED: '1'
+      CI: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: latest }
       - run: bun install --frozen-lockfile
+      - run: bun run db:generate
+      - run: bun run db:push -- --skip-generate
       - run: bun run build
-        env:
-          DATABASE_URL: postgresql://localhost:5432/test
-          JWT_SECRET: e2e-test-secret-32-chars-padding123
-          NODE_ENV: test
       - run: bunx playwright install --with-deps chromium
-      - run: bunx playwright test e2e/smoke.spec.ts
-        env: { CI: 'true' }
+      - name: Start server and run Playwright smoke tests
+        run: |
+          HOSTNAME=127.0.0.1 PORT=3000 bun .next/standalone/server.js &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:3000/api/health && break
+            sleep 1
+          done
+          bunx playwright test e2e/smoke.spec.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
-
   # ─────────────────────────────────────────────────────────────────────
   # Job 4: Deploy to staging (auto on merge to main)
   # ─────────────────────────────────────────────────────────────────────
